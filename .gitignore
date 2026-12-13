@@ -53,3 +53,7 @@ Thumbs.db
 
 .cache/
 .local/
+
+# Playwright output
+**/test-results/
+**/playwright-report/

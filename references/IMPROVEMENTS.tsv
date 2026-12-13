@@ -1,0 +1,4 @@
+ts	phase	decision	why	evidence	result
+2026-12-13T23:47:34Z	frame	Keep the preset classroom adventure and measure the shipped build.	The 94 commits establish grade boundaries, browser-only sessions, and optional AI.	41e5a8d, AGENTS.md	170 tracked files. Baseline build and three validators passed.
+2026-12-13T23:47:34Z	scope	Check math, limits and session lifetimes before polishing the game and sound.	Independent review found rounded products, duplicate work, and stale requests.	41e5a8d, grade5.ts, gameRoutes.ts, App.tsx	Open. Test each correction before committing.
+2026-12-13T23:47:35Z	baseline	Keep the original build and exercise it through Playwright.	Express returned 404 from an absolute path containing a hidden directory. Two shared-browser snapshots timed out.	.local/review/baseline/serve.log, .local/review/baseline/serve-final.log	Mounted the same files through a temporary symlink. Chromium installed.
