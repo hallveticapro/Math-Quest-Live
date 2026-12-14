@@ -85,6 +85,32 @@ for (const quest of adventures) {
     await expect(page.getByText("8 / 8 challenges solved")).toBeVisible();
     await expect(page.locator(".ending-header img")).toHaveAttribute("src", `/images/worlds/${quest.slug}-badge.webp`);
     await expect(page.locator(".scene-image img")).toHaveAttribute("src", `/images/worlds/${quest.slug}-ending.webp`);
+    if (quest.viewport.width < 480) {
+      for (const width of [320, 360, 390, 768]) {
+        await page.setViewportSize({ width, height: 740 });
+        const controls = page.locator("header").getByRole("button");
+        const article = await page.getByRole("article").boundingBox();
+        await expect(controls).toHaveCount(2);
+        for (const control of await controls.all()) {
+          await expect(control).toBeInViewport({ ratio: 1 });
+          const box = await control.boundingBox();
+          expect(box!.width).toBeGreaterThanOrEqual(44);
+          expect(box!.height).toBeGreaterThanOrEqual(44);
+          expect(box!.y + box!.height).toBeLessThanOrEqual(article!.y);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+      await page.setViewportSize({ width: 320, height: 640 });
+      for (const id of ["button-quest-settings", "button-app-info"]) {
+        await page.getByTestId(id).click();
+        await expect(dialog).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(page.getByTestId(id)).toBeFocused();
+      }
+      await page.getByTestId("button-new-hero").scrollIntoViewIfNeeded();
+      await expect(page.getByTestId("button-new-hero")).toBeInViewport({ ratio: 1 });
+      await expect(page.getByTestId("button-play-again")).toBeInViewport({ ratio: 1 });
+    }
     await page.getByTestId("button-play-again").click();
     await expect(page.getByRole("heading", { name: quest.opening })).toBeVisible();
     await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
