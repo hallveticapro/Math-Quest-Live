@@ -1,0 +1,262 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { uniqueChoices } from "../../src/math/engineCore";
+import { GRADE5_GENERATORS } from "../../src/math/generators/grade5";
+import { GRADE5_EXTREME_GENERATORS } from "../../src/math/generators/grade5Extreme";
+import { DIFFICULTY_OPTIONS } from "../../src/math/floridaBestMath";
+import { generateMathProblemForSkillId } from "../../src/mathEngine";
+
+function withRandom<T>(values: number[], action: () => T): T {
+  const original = Math.random;
+  let index = 0;
+  let seed = 123456789;
+  Math.random = () => {
+    if (index < values.length) return values[index++];
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  try {
+    return action();
+  } finally {
+    Math.random = original;
+  }
+}
+
+function chooseInteger(value: number, min: number, max: number) {
+  return (value - min + 0.25) / (max - min + 1);
+}
+
+function assertNumericChoices(
+  answer: number,
+  correct: string,
+  wrong: string[],
+) {
+  const choices = uniqueChoices(correct, wrong);
+  assert.equal(choices.length, 4);
+  assert.equal(choices.filter((choice) => Number(choice) === answer).length, 1);
+  assert.equal(new Set(choices.map(Number)).size, 4);
+}
+
+test("every grade 5 power-of-ten input keeps the exact decimal result", () => {
+  for (let tenths = 12; tenths <= 98; tenths += 1) {
+    for (const hundredth of [true, false]) {
+      for (const multiply of [true, false]) {
+        const problem = withRandom(
+          [
+            chooseInteger(tenths, 12, 98),
+            hundredth ? 0 : 0.75,
+            multiply ? 0 : 0.75,
+          ],
+          GRADE5_GENERATORS.g5DecimalPowerOfTen,
+        );
+        const denominator = hundredth ? 100 : 10;
+        const expected = multiply
+          ? tenths / (10 * denominator)
+          : (tenths * denominator) / 10;
+        assert.equal(Number(problem.correctAnswer), expected, problem.prompt);
+        assertNumericChoices(
+          expected,
+          problem.correctAnswer,
+          problem.wrongAnswers,
+        );
+      }
+    }
+  }
+});
+
+test("every rounding input follows decimal half-up rounding at each target place", () => {
+  for (let thousandths = 1000; thousandths <= 99999; thousandths += 1) {
+    for (let decimals = 0; decimals <= 2; decimals += 1) {
+      const problem = withRandom(
+        [
+          chooseInteger(thousandths, 1000, 99999),
+          chooseInteger(decimals, 0, 2),
+        ],
+        GRADE5_GENERATORS.g5DecimalRounding,
+      );
+      const digits = problem.prompt.match(/Round ([\d.]+) /)![1].replace(".", "");
+      const cut = digits.length - 3 + decimals;
+      const roundedDigits = Number(digits.slice(0, cut)) + (Number(digits[cut]) >= 5 ? 1 : 0);
+      const expected = roundedDigits / 10 ** decimals;
+      assert.equal(Number(problem.correctAnswer), expected, problem.prompt);
+      if (thousandths % 10 === 5) {
+        assertNumericChoices(
+          expected,
+          problem.correctAnswer,
+          problem.wrongAnswers,
+        );
+      }
+    }
+  }
+});
+
+test("decimal ties round upward in the direction described by the hint", () => {
+  const cases = [
+    { thousandths: 1150, decimals: 1, expected: "1.2" },
+    { thousandths: 4025, decimals: 2, expected: "4.03" },
+    { thousandths: 99500, decimals: 0, expected: "100" },
+  ];
+  for (const { thousandths, decimals, expected } of cases) {
+    const problem = withRandom(
+      [chooseInteger(thousandths, 1000, 99999), chooseInteger(decimals, 0, 2)],
+      GRADE5_GENERATORS.g5DecimalRounding,
+    );
+    assert.equal(problem.correctAnswer, expected, problem.prompt);
+  }
+});
+
+test("advanced power-of-ten combinations are exact within grade 5 decimal precision", () => {
+  for (let tenths = 12; tenths <= 98; tenths += 1) {
+    for (const firstIsTenth of [true, false]) {
+      const problem = withRandom(
+        [chooseInteger(tenths, 12, 98), firstIsTenth ? 0 : 0.75],
+        GRADE5_EXTREME_GENERATORS.g5ExtremeDecimalPowerOfTen,
+      );
+      const value = Number(problem.prompt.match(/with ([\d.]+) energy/)?.[1]);
+      assert.equal(value * 10, tenths);
+      const expectedThousandths = firstIsTenth
+        ? tenths * 1000 + tenths
+        : tenths * 10000 + tenths * 10;
+      const expected = expectedThousandths / 1000;
+      assert.equal(Number(problem.correctAnswer), expected, problem.prompt);
+      assertNumericChoices(
+        expected,
+        problem.correctAnswer,
+        problem.wrongAnswers,
+      );
+    }
+  }
+});
+
+test("advanced translated expressions stay within nonnegative grade 5 arithmetic", () => {
+  for (let a = 5; a <= 14; a += 1) {
+    for (let b = 3; b <= 9; b += 1) {
+      for (let c = 2; c <= 6; c += 1) {
+        const problem = withRandom(
+          [
+            chooseInteger(a, 5, 14),
+            chooseInteger(b, 3, 9),
+            chooseInteger(c, 2, 6),
+            0.999,
+          ],
+          GRADE5_EXTREME_GENERATORS.g5ExtremeExpressionTranslationEvaluate,
+        );
+        const subtract = Number(problem.prompt.match(/subtract (\d+)/)?.[1]);
+        const expected = (a + b) * c - subtract;
+        assert.ok(expected >= 0, problem.prompt);
+        assert.equal(Number(problem.correctAnswer), expected, problem.prompt);
+      }
+    }
+  }
+});
+
+test("equivalent numeric and fraction choices cannot become competing answers", () => {
+  const cases = [
+    {
+      correct: "0.10",
+      wrong: ["0.1", "1/10", "0.2", "0.3", "0.4"],
+      expected: 0.1,
+    },
+    { correct: "2/4", wrong: ["1/2", "0.5", "3/4", "1/4", "1"], expected: 0.5 },
+    {
+      correct: "1 1/2 cups",
+      wrong: ["3/2 cups", "1.5 cups", "2 cups", "3 cups", "4 cups"],
+      expected: 1.5,
+    },
+    {
+      correct: "1,200",
+      wrong: ["1200", "1200.0", "1,201", "1,202", "1,203"],
+      expected: 1200,
+    },
+  ];
+  for (const { correct, wrong, expected } of cases) {
+    const choices = uniqueChoices(correct, wrong);
+    const numeric = choices.map((choice) => {
+      const text = choice.replaceAll(",", "").replace(/ cups$/, "");
+      const mixed = text.match(/^(\d+) (\d+)\/(\d+)$/);
+      if (mixed) return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
+      const fraction = text.match(/^(\d+)\/(\d+)$/);
+      return fraction
+        ? Number(fraction[1]) / Number(fraction[2])
+        : Number(text);
+    });
+    assert.ok(choices.includes(correct));
+    assert.equal(
+      numeric.filter((value) => value === expected).length,
+      1,
+      choices.join(", "),
+    );
+    assert.equal(new Set(numeric).size, 4, choices.join(", "));
+  }
+});
+
+test("equivalent expanded sums cannot become competing answers", () => {
+  const choices = uniqueChoices("12 + 1/10 + 1/100 + 1/1000", [
+    "12 + 1/100 + 1/10 + 1/1000",
+    "12.111",
+    "12 + 1/10 + 1/1000 + 1/100",
+    "12.1",
+    "12.01",
+    "12.001",
+  ]);
+  assert.ok(choices.includes("12 + 1/10 + 1/100 + 1/1000"));
+  assert.equal(choices.length, 4);
+  assert.deepEqual(
+    new Set(choices),
+    new Set(["12 + 1/10 + 1/100 + 1/1000", "12.1", "12.01", "12.001"]),
+  );
+});
+
+function observableValue(choice: string): string {
+  const terms = choice.split(" + ");
+  let sum = 0;
+  let unit = "";
+  for (const term of terms) {
+    const match = term
+      .replaceAll(",", "")
+      .match(
+        /^(\$?)(-?\d+(?:\.\d+)?)(?: (\d+)\/(\d+)|\/(\d+))?([a-zA-Z°²³ ]*)$/,
+      );
+    if (!match) return choice;
+    const [
+      ,
+      currency,
+      whole,
+      numerator,
+      mixedDenominator,
+      denominator,
+      suffix,
+    ] = match;
+    const termUnit = currency + suffix;
+    if (terms.length > 1 && termUnit.trim()) return choice;
+    unit = termUnit;
+    sum += numerator
+      ? Number(whole) + Number(numerator) / Number(mixedDenominator)
+      : denominator
+        ? Number(whole) / Number(denominator)
+        : Number(whole);
+  }
+  return `${unit}|${sum.toFixed(9)}`;
+}
+
+test("every registered skill keeps distinct numeric, fraction, and expanded-sum choices", () => {
+  withRandom([], () => {
+    for (const difficulty of DIFFICULTY_OPTIONS) {
+      for (const skill of difficulty.skills) {
+        for (let sample = 0; sample < 128; sample += 1) {
+          const problem = generateMathProblemForSkillId(
+            difficulty.value,
+            skill.id,
+          );
+          assert.equal(problem.choices.length, 4, skill.id);
+          assert.equal(
+            new Set(problem.choices.map(observableValue)).size,
+            4,
+            `${skill.id}: ${problem.choices.join(", ")}`,
+          );
+          assert.ok(problem.choices.includes(problem.correctAnswer), skill.id);
+        }
+      }
+    }
+  });
+});

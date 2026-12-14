@@ -71,27 +71,110 @@ export function uniqueChoices(
   wrongAnswers: string[],
   fallbackOffsets = [1, -1, 2, -2, 5, -5],
 ) {
-  const choices = new Set<string>([correctAnswer]);
+  const choices = new Map<string, string>([
+    [answerValueKey(correctAnswer), correctAnswer],
+  ]);
+  const addChoice = (answer: string) => {
+    const key = answerValueKey(answer);
+    if (!choices.has(key)) choices.set(key, answer);
+  };
   for (const answer of wrongAnswers) {
-    if (answer !== correctAnswer) choices.add(answer);
-    if (choices.size === 4) return shuffle([...choices]);
+    addChoice(answer);
+    if (choices.size === 4) return shuffle([...choices.values()]);
   }
 
-  const numericAnswer = Number(correctAnswer);
-  if (Number.isFinite(numericAnswer)) {
+  const quantity = choiceQuantity(correctAnswer);
+  if (quantity) {
     for (const offset of fallbackOffsets) {
-      const candidate = String(numericAnswer + offset);
-      if (candidate !== correctAnswer) choices.add(candidate);
-      if (choices.size === 4) return shuffle([...choices]);
+      const numerator = quantity.numerator + offset * quantity.denominator;
+      if (numerator < 0) continue;
+      const value =
+        quantity.decimals === undefined
+          ? fraction(numerator, quantity.denominator)
+          : (numerator / quantity.denominator).toFixed(quantity.decimals);
+      addChoice(`${quantity.prefix}${value}${quantity.unit}`);
+      if (choices.size === 4) return shuffle([...choices.values()]);
     }
   }
 
   let n = 1;
   while (choices.size < 4) {
-    choices.add(`${correctAnswer} + ${n}`);
+    addChoice(`${correctAnswer} + ${n}`);
     n += 1;
   }
-  return shuffle([...choices]);
+  return shuffle([...choices.values()]);
+}
+
+function choiceQuantity(answer: string) {
+  const match = answer
+    .trim()
+    .match(
+      /^(\$?)(-?\d[\d,]*(?:\.\d+)?(?:\s+\d+\/\d+|\/\d+)?)([a-zA-Z°²³\s]*)$/,
+    );
+  if (!match) return null;
+  const [, prefix, rawValue, unit] = match;
+  const value = rawValue.replaceAll(",", "");
+  const mixed = value.match(/^(-?\d+)\s+(\d+)\/(\d+)$/);
+  const ratio = value.match(/^(-?\d+)\/(\d+)$/);
+  const decimals = value.includes(".") ? value.split(".")[1].length : 0;
+  const denominator = mixed
+    ? Number(mixed[3])
+    : ratio
+      ? Number(ratio[2])
+      : 10 ** decimals;
+  const numerator = mixed
+    ? Number(mixed[1]) * denominator +
+      (value.startsWith("-") ? -1 : 1) * Number(mixed[2])
+    : ratio
+      ? Number(ratio[1])
+      : Number(value.replace(".", ""));
+  if (
+    !Number.isSafeInteger(numerator) ||
+    !Number.isSafeInteger(denominator) ||
+    denominator <= 0
+  )
+    return null;
+  return {
+    numerator,
+    denominator,
+    prefix,
+    unit,
+    decimals: mixed || ratio ? undefined : decimals,
+  };
+}
+
+export function answerValueKey(answer: string) {
+  const terms = answer.split(/\s*\+\s*/);
+  if (terms.length > 1) {
+    const quantities = terms.map(choiceQuantity);
+    if (
+      quantities.every(
+        (quantity) => quantity && !quantity.prefix && !quantity.unit.trim(),
+      )
+    ) {
+      let numerator = 0;
+      let denominator = 1;
+      for (const quantity of quantities) {
+        if (!quantity) continue;
+        numerator =
+          numerator * quantity.denominator + quantity.numerator * denominator;
+        denominator *= quantity.denominator;
+        const divisor = gcd(numerator, denominator);
+        numerator /= divisor;
+        denominator /= divisor;
+      }
+      if (
+        Number.isSafeInteger(numerator) &&
+        Number.isSafeInteger(denominator)
+      ) {
+        return `${numerator}/${denominator}`;
+      }
+    }
+  }
+  const quantity = choiceQuantity(answer);
+  if (!quantity) return answer;
+  const divisor = gcd(quantity.numerator, quantity.denominator);
+  return `${quantity.prefix}${quantity.numerator / divisor}/${quantity.denominator / divisor}${quantity.unit}`;
 }
 
 export function normalizePromptForSignature(prompt: string) {

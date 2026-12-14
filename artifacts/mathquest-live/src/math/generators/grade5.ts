@@ -125,7 +125,9 @@ function g5DecimalPowerOfTen(): ProblemCore {
   const answer = operation === "multiply" ? value * factor : value / factor;
   return {
     prompt: `What is ${value.toFixed(1)} ${operation === "multiply" ? "×" : "÷"} ${factor}?`,
-    correctAnswer: answer.toFixed(byHundredth && operation === "multiply" ? 3 : 1),
+    correctAnswer: answer.toFixed(
+      operation === "multiply" ? (byHundredth ? 3 : 2) : 1,
+    ),
     wrongAnswers: [
       (operation === "multiply" ? value / factor : value * factor).toFixed(1),
       value.toFixed(1),
@@ -181,14 +183,19 @@ function g5DecimalCompare(): ProblemCore {
 }
 
 function g5DecimalRounding(): ProblemCore {
-  const value = randInt(1000, 99999) / 1000;
+  const thousandths = randInt(1000, 99999);
+  const value = thousandths / 1000;
   const places = [
     { label: "whole number", decimals: 0 },
     { label: "tenth", decimals: 1 },
     { label: "hundredth", decimals: 2 },
   ];
   const target = places[randInt(0, places.length - 1)];
-  const answer = value.toFixed(target.decimals);
+  const placeSize = 10 ** (3 - target.decimals);
+  const roundedUnits = Math.floor((thousandths + placeSize / 2) / placeSize);
+  const answer = (roundedUnits / 10 ** target.decimals).toFixed(
+    target.decimals,
+  );
 
   return {
     prompt: `Round ${value.toFixed(3)} to the nearest ${target.label}.`,
@@ -200,7 +207,8 @@ function g5DecimalRounding(): ProblemCore {
       value.toFixed(Math.min(3, target.decimals + 1)),
     ],
     hint: "Find the place you are rounding to, then look one digit to the right.",
-    secondHint: "A digit of 5 or more rounds up. A digit of 4 or less stays the same.",
+    secondHint:
+      "A digit of 5 or more rounds up. A digit of 4 or less stays the same.",
   };
 }
 

@@ -1,4 +1,5 @@
 import { DIFFICULTY_OPTIONS } from "./math/floridaBestMath";
+import { answerValueKey } from "./math/engineCore";
 import {
   generateMathProblemForSkillId,
   generateUniqueMathProblem,
@@ -59,6 +60,10 @@ for (const difficulty of DIFFICULTY_OPTIONS) {
   for (let i = 0; i < SAMPLE_COUNT; i++) {
     const problem = generateUniqueMathProblem(difficulty.value, usedSignatures);
     const uniqueChoices = new Set(problem.choices);
+    assertValid(
+      new Set(problem.choices.map(answerValueKey)).size === 4,
+      `${problem.skillId}: mathematically equivalent choices`,
+    );
 
     assertValid(
       problem.difficulty === difficulty.internalLabel,
@@ -179,6 +184,10 @@ for (const difficulty of DIFFICULTY_OPTIONS) {
     for (let i = 0; i < PER_SKILL_SAMPLE_COUNT; i += 1) {
       const problem = generateMathProblemForSkillId(difficulty.value, skill.id);
       const uniqueChoices = new Set(problem.choices);
+      assertValid(
+        new Set(problem.choices.map(answerValueKey)).size === 4,
+        `${problem.skillId}: mathematically equivalent choices`,
+      );
 
       assertValid(
         problem.skillId === skill.id,
@@ -212,6 +221,10 @@ for (const difficulty of DIFFICULTY_OPTIONS) {
     for (let i = 0; i < DUPLICATE_CHOICE_STRESS_COUNT; i += 1) {
       const problem = generateMathProblemForSkillId(difficulty.value, skill.id);
       const uniqueChoices = new Set(problem.choices);
+      assertValid(
+        new Set(problem.choices.map(answerValueKey)).size === 4,
+        `${problem.skillId}: mathematically equivalent choices`,
+      );
       assertValid(
         uniqueChoices.size === problem.choices.length,
         `${skill.id}: duplicate answer choices survived stress validation`,

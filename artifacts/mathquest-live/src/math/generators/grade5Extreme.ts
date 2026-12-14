@@ -273,7 +273,7 @@ function g5ExtremeUnitFractionDivision(): ProblemCore {
 }
 
 function g5ExtremeDecimalPowerOfTen(): ProblemCore {
-  const value = randInt(125, 985) / 100;
+  const value = randInt(12, 98) / 10;
   const first = Math.random() < 0.5 ? 0.1 : 0.01;
   const second = first === 0.1 ? 0.01 : 0.1;
   const answer = value / first + value * second;
@@ -282,7 +282,8 @@ function g5ExtremeDecimalPowerOfTen(): ProblemCore {
     correctAnswer: answer.toFixed(3),
     wrongAnswers: decimalDistractors(answer, 3, [0.01, 0.1, 1, 10]),
     hint: "Work in two parts and pay attention to multiplying or dividing by a number less than 1.",
-    secondHint: "Dividing by one-tenth or one-hundredth makes the value larger. Multiplying by them makes it smaller.",
+    secondHint:
+      "Dividing by one-tenth or one-hundredth makes the value larger. Multiplying by them makes it smaller.",
   };
 }
 
@@ -290,7 +291,7 @@ function g5ExtremeExpressionTranslationEvaluate(): ProblemCore {
   const a = randInt(5, 14);
   const b = randInt(3, 9);
   const c = randInt(2, 6);
-  const d = randInt(8, 30);
+  const d = randInt(8, Math.min(30, (a + b) * c));
   const answer = (a + b) * c - d;
   return {
     prompt: `Translate and evaluate: add ${a} and ${b}, multiply the result by ${c}, then subtract ${d}.`,
@@ -298,7 +299,7 @@ function g5ExtremeExpressionTranslationEvaluate(): ProblemCore {
     wrongAnswers: [
       a + b * c - d,
       (a + b) * (c - d),
-      (a * b + c) - d,
+      a * b + c - d,
       answer + d,
       answer + c,
     ]
