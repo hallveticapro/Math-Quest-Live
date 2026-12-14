@@ -254,7 +254,7 @@ function GameApp() {
   ) => {
     if (startLockRef.current) return;
 
-    backgroundMusicManager.unlock();
+    backgroundMusicManager.unlock(adventureSeed);
     startLockRef.current = true;
     actionLockRef.current = false;
     mathAnswerLockRef.current = false;

@@ -61,3 +61,19 @@ test("a muted title does not create either audio channel", async ({ page }) => {
   await expect(page.getByTestId("button-name-Astra")).toBeVisible();
   await expect(page.locator("html")).not.toHaveAttribute("data-audio-attempt");
 });
+
+test("a school device blocking audio construction still lets students begin", async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const name of ["AudioContext", "Audio"]) {
+      Object.defineProperty(window, name, { value: class {
+        constructor() { throw new DOMException("Playback disabled", "NotAllowedError"); }
+      } });
+    }
+  });
+  const errors: string[] = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.goto("/");
+  await page.getByTestId("button-begin-quest").click();
+  expect(errors).toEqual([]);
+  await expect(page.getByTestId("button-setup-next")).toBeVisible({ timeout: 2500 });
+});

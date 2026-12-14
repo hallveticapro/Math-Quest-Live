@@ -3,6 +3,7 @@ import { MUSIC_LIBRARY, type MusicTrack } from "./musicLibrary";
 const FADE_MS = 900;
 const CROSSFADE_MS = 1400;
 const TICK_MS = 40;
+const START_TIMEOUT_MS = 15000;
 
 type Playback = {
   fadeTimer?: number;
@@ -28,7 +29,8 @@ export class BackgroundMusicManager {
   private speechMuted = false;
   private playlist: MusicTrack[] = [];
   private failedTracks = new Set<string>();
-  private currentTrackId: string | null = null;
+  private currentTrack: MusicTrack | null = null;
+  private queued?: { track: MusicTrack; position: number };
   private currentAudio: HTMLAudioElement | null = null;
   private playback = new Map<HTMLAudioElement, Playback>();
   private retryTimer: number | undefined;
@@ -42,11 +44,14 @@ export class BackgroundMusicManager {
 
   setEnabled(enabled: boolean) {
     this.enabled = enabled;
-    if (!enabled) {
-      this.fadeOutAll();
-    } else {
+    if (enabled) {
       this.playIfReady();
+      return;
     }
+    if (this.currentTrack && this.currentAudio) {
+      this.queued = { track: this.currentTrack, position: this.currentAudio.currentTime };
+    }
+    this.stopPlayback(true);
   }
 
   setVolume(volume: number) {
@@ -82,15 +87,23 @@ export class BackgroundMusicManager {
     }
   }
 
-  unlock() {
+  unlock(world?: string) {
     if (!this.requested) this.failedTracks.clear();
     this.requested = true;
+    const theme = world && this.tracks.find(track => track.world === world);
+    if (theme && !this.failedTracks.has(theme.id)) {
+      if (this.currentAudio && this.currentTrack === theme) return;
+      if (this.queued?.track !== theme) this.queued = { track: theme, position: 0 };
+      this.playNextTrack();
+      return;
+    }
     this.playIfReady();
   }
 
   stop() {
     this.requested = false;
-    this.fadeOutAll();
+    this.queued = undefined;
+    this.stopPlayback(false);
   }
 
   private playIfReady() {
@@ -104,24 +117,33 @@ export class BackgroundMusicManager {
   }
 
   private getNextTrack() {
-    const available = this.tracks.filter((track) => !this.failedTracks.has(track.id));
+    const available = this.tracks.filter(track => !track.world && !this.failedTracks.has(track.id));
     if (available.length === 0) return null;
     this.playlist = this.playlist.filter((track) => !this.failedTracks.has(track.id));
     if (this.playlist.length === 0) {
-      this.playlist = shuffleTracks(available, this.currentTrackId);
+      this.playlist = shuffleTracks(available, this.currentTrack?.id ?? null);
     }
     return this.playlist.shift() ?? null;
   }
 
-  private playNextTrack() {
+  private async playNextTrack() {
     if (!this.enabled || !this.requested || this.retryTimer !== undefined || typeof Audio === "undefined") return;
-    const nextTrack = this.getNextTrack();
+    const queued = this.queued;
+    this.queued = undefined;
+    const nextTrack = queued?.track ?? this.getNextTrack();
     if (!nextTrack) return;
 
+    const previousTrack = this.currentTrack;
     const previousAudio = this.currentAudio;
-    const audio = new Audio(nextTrack.url);
-    audio.preload = "auto";
-    audio.volume = 0;
+    let audio: HTMLAudioElement;
+    try {
+      audio = new Audio(nextTrack.url);
+      audio.preload = "auto";
+      audio.volume = 0;
+      if (queued && queued.position > 0) audio.currentTime = queued.position;
+    } catch {
+      return;
+    }
 
     const ended = () => {
       if (this.currentAudio !== audio) {
@@ -154,28 +176,35 @@ export class BackgroundMusicManager {
         previousAudio && this.playback.has(previousAudio) && !previousAudio.ended
           ? previousAudio
           : null;
-      if (this.currentAudio) this.fadeTo(this.currentAudio, this.getEffectiveVolume(), 250);
-      if (this.tracks.every((track) => this.failedTracks.has(track.id))) return;
+      if (this.currentAudio) {
+        this.currentTrack = previousTrack;
+        this.fadeTo(this.currentAudio, this.getEffectiveVolume(), 250);
+      }
+      if (!this.queued && this.tracks.every(track => track.world || this.failedTracks.has(track.id))) return;
       this.retryTimer = window.setTimeout(() => {
         this.retryTimer = undefined;
         this.playNextTrack();
       }, 250);
     };
 
+    const startTimer = window.setTimeout(failed, START_TIMEOUT_MS);
     audio.addEventListener("ended", ended);
     audio.addEventListener("timeupdate", nearingEnd);
     audio.addEventListener("error", failed);
     this.playback.set(audio, {
       removeListeners: () => {
+        window.clearTimeout(startTimer);
         audio.removeEventListener("ended", ended);
         audio.removeEventListener("timeupdate", nearingEnd);
         audio.removeEventListener("error", failed);
       },
     });
     this.currentAudio = audio;
-    this.currentTrackId = nextTrack.id;
+    this.currentTrack = nextTrack;
 
-    void audio.play().then(() => {
+    try {
+      await audio.play();
+      window.clearTimeout(startTimer);
       if (this.currentAudio !== audio || !this.requested || !this.enabled) {
         this.release(audio);
         return;
@@ -184,17 +213,17 @@ export class BackgroundMusicManager {
       if (previousAudio && this.playback.has(previousAudio)) {
         this.fadeTo(previousAudio, 0, CROSSFADE_MS, () => this.release(previousAudio));
       }
-    }).catch((error: unknown) => {
+    } catch (error) {
       if (error instanceof DOMException && error.name === "NotAllowedError") {
         if (this.currentAudio === audio) this.stop();
         else this.release(audio);
         return;
       }
       failed();
-    });
+    }
   }
 
-  private fadeOutAll() {
+  private stopPlayback(immediate: boolean) {
     window.clearTimeout(this.feedbackTimer);
     this.feedbackTimer = undefined;
     if (this.retryTimer !== undefined) {
@@ -203,7 +232,12 @@ export class BackgroundMusicManager {
     }
     this.currentAudio = null;
     for (const audio of this.playback.keys()) {
-      this.fadeTo(audio, 0, FADE_MS, () => this.release(audio));
+      if (immediate) {
+        audio.volume = 0;
+        this.release(audio);
+      } else {
+        this.fadeTo(audio, 0, FADE_MS, () => this.release(audio));
+      }
     }
   }
 

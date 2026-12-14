@@ -387,3 +387,127 @@ test("a browser without HTML audio still permits a quest", () => {
   manager.unlock();
   assert.equal(FakeAudio.all.length, 0);
 });
+
+const winter = { id: "winter", url: "/winter.mp3", title: "Chimes", world: "Winter Lights" };
+const christmas = { id: "train", url: "/train.mp3", title: "Train", world: "Christmas Express" };
+const library = [...tracks, winter, christmas];
+
+test("seasonal scores play first only in the chosen world, then yield to the ordinary shuffle", async () => {
+  for (const { world, url } of [winter, christmas]) {
+    manager = new BackgroundMusicManager(library);
+    manager.unlock(world);
+    await clock.advance(1000);
+    assert.equal(FakeAudio.all.at(-1)?.src, url);
+    manager.unlock(world);
+    const start = FakeAudio.all.length;
+    for (let i = 0; i < tracks.length * 2; i++) {
+      FakeAudio.all.at(-1)?.emit("ended");
+      await clock.advance(1000);
+      assert.ok(tracks.some(track => track.url === FakeAudio.all.at(-1)?.src));
+    }
+    assert.equal(FakeAudio.all.length, start + 2 * tracks.length);
+    manager.stop();
+    await clock.advance(1000);
+  }
+});
+
+test("choosing a holiday during setup crossfades once and keeps both channels under speech mute", async () => {
+  manager = new BackgroundMusicManager(library);
+  manager.unlock();
+  await clock.advance(1000);
+  const menu = firstAudio();
+  assert.ok(tracks.some(track => track.url === menu.src));
+  manager.unlock(christmas.world);
+  await clock.advance(500);
+  const incoming = FakeAudio.all[1];
+  assert.equal(incoming.src, christmas.url);
+  assert.ok(menu.volume > 0 && incoming.volume > 0);
+  manager.setSpeechMuted(true);
+  await clock.advance(300);
+  assert.equal(menu.paused, true);
+  assert.equal(incoming.volume, 0);
+  manager.setSpeechMuted(false);
+  await clock.advance(400);
+  assert.equal(incoming.volume, 0.5);
+  assert.equal(FakeAudio.all.length, 2);
+});
+
+test("a muted start remembers the chosen score, pauses immediately and forgets it on leaving", async () => {
+  manager = new BackgroundMusicManager(library);
+  manager.setEnabled(false);
+  manager.unlock(winter.world);
+  await clock.advance(1200);
+  assert.equal(FakeAudio.all.length, 0);
+  manager.unlock();
+  manager.setEnabled(true);
+  await clock.advance(1000);
+  assert.equal(firstAudio().src, winter.url);
+  firstAudio().currentTime = 18.75;
+  manager.setEnabled(false);
+  assert.equal(firstAudio().paused, true);
+  assert.equal(firstAudio().volume, 0);
+  manager.setEnabled(true);
+  await clock.advance(1000);
+  const resumed = FakeAudio.all.at(-1)!;
+  assert.equal(resumed.src, winter.url);
+  assert.equal(resumed.currentTime, 18.75);
+  manager.setEnabled(false);
+  manager.stop();
+  manager.setEnabled(true);
+  manager.unlock("Space Adventure");
+  await clock.advance(1000);
+  const next = FakeAudio.all.at(-1)!;
+  assert.ok(tracks.some(track => track.url === next.src));
+  assert.equal(next.currentTime, 0);
+});
+
+test("a missing holiday score uses the regular library and never requests another holiday", async () => {
+  manager = new BackgroundMusicManager(library);
+  manager.unlock(winter.world);
+  await clock.advance(1000);
+  firstAudio().emit("error");
+  await clock.advance(1400);
+  assert.equal(firstAudio().originalSource, winter.url);
+  assert.ok(tracks.some(track => track.url === FakeAudio.all.at(-1)?.src));
+  assert.equal(FakeAudio.all.length, 2);
+});
+
+test("mute cuts both sides of a crossfade without waiting for another animation tick", async () => {
+  manager.unlock();
+  await clock.advance(1000);
+  firstAudio().currentTime = 98.8;
+  firstAudio().emit("timeupdate");
+  await clock.advance(500);
+  manager.setEnabled(false);
+  assert.equal(FakeAudio.all.length, 2);
+  assert.ok(FakeAudio.all.every(audio => audio.volume === 0 && audio.paused));
+});
+
+test("an unresponsive track yields to a working track, even if its play call completes late", async () => {
+  FakeAudio.delayPlay = true;
+  manager.unlock();
+  const stalled = firstAudio();
+  await clock.advance(14000);
+  assert.equal(FakeAudio.all.length, 1);
+  FakeAudio.delayPlay = false;
+  await clock.advance(2400);
+  const working = FakeAudio.all.at(-1)!;
+  assert.notEqual(working.originalSource, stalled.originalSource);
+  assert.equal(stalled.src, "");
+  assert.equal(working.volume, 0.5);
+  stalled.resolvePlay?.();
+  await clock.advance(2000);
+  assert.equal(stalled.paused, true);
+  assert.equal(working.paused, false);
+  assert.equal(FakeAudio.all.length, 2);
+  assert.equal(clock.timers.size, 0);
+});
+
+test("a library of stalled media stops after one attempt per track", async () => {
+  FakeAudio.delayPlay = true;
+  manager.unlock();
+  await clock.advance(80000);
+  assert.equal(FakeAudio.all.length, tracks.length);
+  assert.ok(FakeAudio.all.every(track => track.src === "" && track.paused));
+  assert.equal(clock.timers.size, 0);
+});
