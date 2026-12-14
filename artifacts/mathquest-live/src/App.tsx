@@ -25,6 +25,8 @@ import {
   playClick,
   playTransition,
   setSoundEffectsEnabled,
+  setSoundEffectsVolume,
+  DEFAULT_EFFECTS_VOLUME,
 } from "./lib/sounds";
 import { backgroundMusicManager } from "./lib/musicManager";
 import { QuestRequests } from "./lib/questRequests";
@@ -130,6 +132,7 @@ function GameApp() {
   const [backgroundMusicEnabled, setBackgroundMusicEnabled] = useState(true);
   const [backgroundMusicVolume, setBackgroundMusicVolume] = useState(0.5);
   const [soundEffectsEnabled, setSoundEffectsEnabledState] = useState(true);
+  const [effectsVolume, setEffectsVolume] = useState(DEFAULT_EFFECTS_VOLUME);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -147,6 +150,8 @@ function GameApp() {
   useEffect(() => {
     setSoundEffectsEnabled(soundEffectsEnabled && !muted);
   }, [soundEffectsEnabled, muted]);
+
+  useEffect(() => { setSoundEffectsVolume(effectsVolume); }, [effectsVolume]);
 
   useEffect(() => () => questRequestsRef.current?.cancel(), []);
 
@@ -442,9 +447,9 @@ function GameApp() {
       onBackgroundMusicEnabledChange={handleBackgroundMusicEnabledChange}
       onBackgroundMusicVolumeChange={handleBackgroundMusicVolumeChange}
       onSoundEffectsEnabledChange={handleSoundEffectsEnabledChange}
-      showColorSettings={state.screen !== "setup"}
-      showChallengeSettings={state.screen !== "setup"}
-      variant="inline"
+      soundEffectsVolume={effectsVolume}
+      onSoundEffectsVolumeChange={setEffectsVolume}
+      audioOnly={state.screen === "setup"}
     />
   );
 

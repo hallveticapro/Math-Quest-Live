@@ -1,0 +1,63 @@
+import { expect, test } from "@playwright/test";
+
+test("music and effects have independent keyboard controls and reset on refresh", async ({ page }) => {
+  await page.route("**/*.mp3", route => route.abort());
+  const music = page.getByRole("slider", { name: "Background music volume" });
+  const effects = page.getByRole("slider", { name: "Sound effects volume" });
+  const openSettings = async () => {
+    await page.getByTestId("button-begin-quest").click();
+    await page.getByTestId("button-quest-settings").click();
+  };
+  await page.goto("/");
+  await openSettings();
+  await expect(music).toHaveValue("50");
+  await expect(effects).toHaveValue("65");
+  await music.press("ArrowLeft");
+  await effects.press("ArrowRight");
+  await expect(music).toHaveAttribute("aria-valuetext", "45%");
+  await expect(effects).toHaveAttribute("aria-valuetext", "70%");
+  await page.getByRole("button", { name: /^Navigation Sound Effects / }).click();
+  await page.keyboard.press("Escape");
+  await page.getByTestId("button-setup-next").click();
+  await page.getByTestId("button-quest-settings").click();
+  await expect(effects).toHaveValue("70");
+  await expect(page.getByRole("button", { name: /^Navigation Sound Effects / })).toHaveAttribute("aria-pressed", "false");
+  await page.reload();
+  await openSettings();
+  await expect(music).toHaveValue("50");
+  await expect(effects).toHaveValue("65");
+  await expect(page.getByRole("button", { name: /^Navigation Sound Effects / })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a device without audio APIs can start a quest and move through setup", async ({ page }) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, "AudioContext");
+    Reflect.deleteProperty(window, "Audio");
+  });
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto("/");
+  await page.getByTestId("button-begin-quest").click();
+  await page.getByTestId("button-setup-next").click();
+  await expect(page.getByTestId("button-name-Astra")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a muted title does not create either audio channel", async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const property of ["AudioContext", "Audio"] as const) {
+      Object.defineProperty(window, property, { value: class {
+        constructor() {
+          document.documentElement.dataset.audioAttempt = property;
+          throw new Error("No audio expected before unmuting");
+        }
+      } });
+    }
+  });
+  await page.goto("/");
+  await page.getByTestId("button-mute").click();
+  await page.getByTestId("button-begin-quest").click();
+  await page.getByTestId("button-setup-next").click();
+  await expect(page.getByTestId("button-name-Astra")).toBeVisible();
+  await expect(page.locator("html")).not.toHaveAttribute("data-audio-attempt");
+});

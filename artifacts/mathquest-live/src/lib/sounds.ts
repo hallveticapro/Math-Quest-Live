@@ -1,129 +1,140 @@
-let ctx: AudioContext | null = null;
-let lastClickAt = 0;
-let soundEffectsEnabled = true;
+import { backgroundMusicManager } from "./musicManager";
 
-export function setSoundEffectsEnabled(enabled: boolean): void {
-  soundEffectsEnabled = enabled;
+export const DEFAULT_EFFECTS_VOLUME = 0.65;
+
+type Instrument = {
+  context: AudioContext;
+  master: GainNode;
+  paper: AudioBuffer;
+};
+
+let instrument: Instrument | undefined;
+let enabled = true;
+let volume = DEFAULT_EFFECTS_VOLUME;
+let lastClick = -Infinity;
+
+function setLevel() {
+  if (!instrument) return;
+  const { context, master } = instrument;
+  const now = context.currentTime;
+  master.gain.cancelScheduledValues(now);
+  master.gain.setTargetAtTime(enabled ? volume : 0, now, 0.008);
 }
 
-function getCtx(): AudioContext {
-  if (!ctx) {
-    ctx = new AudioContext();
+export function setSoundEffectsEnabled(value: boolean) {
+  enabled = value;
+  setLevel();
+}
+
+export function setSoundEffectsVolume(value: number) {
+  if (!Number.isFinite(value)) return;
+  volume = Math.min(1, Math.max(0, value));
+  setLevel();
+}
+
+function createInstrument(): Instrument {
+  const context = new AudioContext();
+  const master = context.createGain();
+  master.gain.value = volume;
+  master.connect(context.destination);
+  const paper = context.createBuffer(1, Math.ceil(context.sampleRate * 0.32), context.sampleRate);
+  const samples = paper.getChannelData(0);
+  let seed = 1719;
+  for (let i = 0; i < samples.length; i++) {
+    seed = Math.imul(seed, 1664525) + 1013904223 | 0;
+    samples[i] = seed / 2147483648;
   }
-  if (ctx.state === "suspended") {
-    ctx.resume();
+  return { context, master, paper };
+}
+
+function play(perform: (instrument: Instrument, start: number) => void, duckMs = 0) {
+  if (!enabled || volume === 0 || typeof AudioContext === "undefined") return;
+  try {
+    if (!instrument || instrument.context.state === "closed") instrument = createInstrument();
+    const { context } = instrument;
+    if (context.state === "suspended") void context.resume().catch(() => undefined);
+    perform(instrument, context.currentTime + 0.004);
+    if (duckMs) backgroundMusicManager.duckForFeedback(duckMs);
+  } catch {
+    return;
   }
-  return ctx;
 }
 
-function playTone(
-  frequency: number,
-  startTime: number,
-  duration: number,
-  gain: number,
-  type: OscillatorType = "sine",
-  gainRampTo = 0,
-): void {
-  const ac = getCtx();
-  const osc = ac.createOscillator();
-  const gainNode = ac.createGain();
-
-  osc.connect(gainNode);
-  gainNode.connect(ac.destination);
-
-  osc.type = type;
-  osc.frequency.setValueAtTime(frequency, ac.currentTime + startTime);
-
-  gainNode.gain.setValueAtTime(0, ac.currentTime + startTime);
-  gainNode.gain.linearRampToValueAtTime(gain, ac.currentTime + startTime + 0.01);
-  gainNode.gain.linearRampToValueAtTime(gainRampTo, ac.currentTime + startTime + duration);
-
-  osc.start(ac.currentTime + startTime);
-  osc.stop(ac.currentTime + startTime + duration + 0.01);
+function pluck({ context, master }: Instrument, at: number, pitch: number, seconds: number, level: number) {
+  for (const [multiple, strength, decay] of [[1, 1, 1], [2.01, 0.25, 0.55], [3.98, 0.085, 0.25]]) {
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    const end = at + seconds * decay;
+    oscillator.frequency.setValueAtTime(pitch * multiple, at);
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(level * strength, at + 0.006);
+    gain.gain.exponentialRampToValueAtTime(level * strength * 0.18, at + seconds * decay * 0.44);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+    oscillator.connect(gain).connect(master);
+    oscillator.start(at);
+    oscillator.stop(end + 0.005);
+  }
 }
 
-// Correct answer — bright ascending chime (C E G C)
-export function playCorrect(): void {
-  if (!soundEffectsEnabled) return;
-  const notes = [523.25, 659.25, 783.99, 1046.5];
-  notes.forEach((freq, i) => {
-    playTone(freq, i * 0.12, 0.35, 0.18, "sine");
-  });
+function brush({ context, master, paper }: Instrument, at: number, length: number, level: number) {
+  const source = context.createBufferSource();
+  const filter = context.createBiquadFilter();
+  const gain = context.createGain();
+  source.buffer = paper;
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(2500, at);
+  filter.frequency.exponentialRampToValueAtTime(540, at + length);
+  filter.Q.value = 0.9;
+  gain.gain.setValueAtTime(0, at);
+  gain.gain.linearRampToValueAtTime(level, at + length * 0.23);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  source.connect(filter).connect(gain).connect(master);
+  source.start(at);
+  source.stop(at + length);
 }
 
-// Wrong answer — gentle descending "bwop"
-export function playWrong(): void {
-  if (!soundEffectsEnabled) return;
-  const ac = getCtx();
-  const osc = ac.createOscillator();
-  const gainNode = ac.createGain();
-  osc.connect(gainNode);
-  gainNode.connect(ac.destination);
-
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(280, ac.currentTime);
-  osc.frequency.linearRampToValueAtTime(160, ac.currentTime + 0.25);
-
-  gainNode.gain.setValueAtTime(0.15, ac.currentTime);
-  gainNode.gain.linearRampToValueAtTime(0, ac.currentTime + 0.3);
-
-  osc.start(ac.currentTime);
-  osc.stop(ac.currentTime + 0.35);
-}
-
-// Triumphant ending fanfare — C major arpeggio then big chord
-export function playFanfare(): void {
-  if (!soundEffectsEnabled) return;
-  // Rising arpeggio
-  const melody = [
-    { freq: 523.25, t: 0.0, dur: 0.2 },
-    { freq: 659.25, t: 0.18, dur: 0.2 },
-    { freq: 783.99, t: 0.36, dur: 0.2 },
-    { freq: 1046.5, t: 0.54, dur: 0.4 },
-    { freq: 783.99, t: 0.72, dur: 0.15 },
-    { freq: 1046.5, t: 0.88, dur: 0.6 },
-  ];
-  melody.forEach(({ freq, t, dur }) => {
-    playTone(freq, t, dur, 0.15, "triangle");
-  });
-
-  // Harmony layer — fifth below on the big notes
-  playTone(392.0, 0.54, 0.4, 0.08, "sine");
-  playTone(392.0, 0.88, 0.6, 0.08, "sine");
-
-  // Bass hit at the start
-  playTone(130.81, 0.0, 0.5, 0.12, "sine");
-  playTone(130.81, 0.88, 0.7, 0.12, "sine");
-}
-
-// Soft click for choice selection
-export function playClick(): void {
-  if (!soundEffectsEnabled) return;
+export function playClick() {
   const now = performance.now();
-  if (now - lastClickAt < 70) return;
-  lastClickAt = now;
-
-  playTone(880, 0, 0.06, 0.07, "sine", 0);
-  playTone(1100, 0.03, 0.06, 0.04, "sine", 0);
+  if (now - lastClick < 65) return;
+  lastClick = now;
+  play((voice, at) => {
+    brush(voice, at, 0.052, 0.085);
+    pluck(voice, at, 587.33, 0.13, 0.115);
+  });
 }
 
-// Soft page-turn woosh for screen transitions
-export function playTransition(): void {
-  if (!soundEffectsEnabled) return;
-  const ac = getCtx();
-  const osc = ac.createOscillator();
-  const gainNode = ac.createGain();
-  osc.connect(gainNode);
-  gainNode.connect(ac.destination);
+export function playTransition() {
+  play((voice, at) => {
+    brush(voice, at, 0.29, 0.135);
+    brush(voice, at + 0.084, 0.21, 0.085);
+    pluck(voice, at + 0.048, 392, 0.42, 0.103);
+    pluck(voice, at + 0.133, 587.33, 0.55, 0.13);
+  });
+}
 
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(600, ac.currentTime);
-  osc.frequency.linearRampToValueAtTime(900, ac.currentTime + 0.15);
+export function playCorrect() {
+  play((voice, at) => {
+    pluck(voice, at, 392, 0.5, 0.165);
+    pluck(voice, at + 0.073, 587.33, 0.53, 0.16);
+    pluck(voice, at + 0.155, 783.99, 0.72, 0.155);
+    pluck(voice, at + 0.18, 987.77, 0.62, 0.073);
+  }, 500);
+}
 
-  gainNode.gain.setValueAtTime(0, ac.currentTime);
-  gainNode.gain.linearRampToValueAtTime(0.06, ac.currentTime + 0.05);
-  gainNode.gain.linearRampToValueAtTime(0, ac.currentTime + 0.2);
+export function playWrong() {
+  play((voice, at) => {
+    pluck(voice, at, 329.63, 0.29, 0.137);
+    pluck(voice, at + 0.104, 293.66, 0.42, 0.111);
+  }, 300);
+}
 
-  osc.start(ac.currentTime);
-  osc.stop(ac.currentTime + 0.25);
+export function playFanfare() {
+  play((voice, at) => {
+    for (const [delay, pitch] of [[0, 392], [0.125, 493.88], [0.25, 587.33], [0.45, 880], [0.61, 739.99], [0.8, 783.99]]) {
+      pluck(voice, at + delay, pitch, delay < 0.8 ? 0.62 : 1.35, 0.17);
+    }
+    pluck(voice, at, 196, 0.9, 0.145);
+    pluck(voice, at + 0.45, 293.66, 0.65, 0.14);
+    for (const pitch of [196, 392, 493.88, 587.33]) pluck(voice, at + 0.8, pitch, 1.25, 0.075);
+  }, 1300);
 }

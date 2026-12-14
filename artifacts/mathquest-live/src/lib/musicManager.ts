@@ -32,6 +32,7 @@ export class BackgroundMusicManager {
   private currentAudio: HTMLAudioElement | null = null;
   private playback = new Map<HTMLAudioElement, Playback>();
   private retryTimer: number | undefined;
+  private feedbackTimer: number | undefined;
 
   constructor(private readonly tracks: MusicTrack[] = MUSIC_LIBRARY) {}
 
@@ -51,31 +52,33 @@ export class BackgroundMusicManager {
   setVolume(volume: number) {
     if (!Number.isFinite(volume)) return;
     this.targetVolume = Math.max(0, Math.min(1, volume));
-    if (this.enabled) {
-      for (const audio of this.playback.keys()) {
-        if (audio === this.currentAudio) {
-          this.fadeTo(audio, this.getEffectiveVolume(), 250);
-        } else {
-          this.fadeTo(audio, 0, 250, () => this.release(audio));
-        }
-      }
-    }
+    this.updateLevels(250);
   }
 
   setSpeechMuted(muted: boolean) {
     this.speechMuted = muted;
-    if (muted) {
-      for (const audio of this.playback.keys()) {
-        if (audio === this.currentAudio) {
-          this.fadeTo(audio, 0, 150);
-        } else {
-          this.fadeTo(audio, 0, 150, () => this.release(audio));
-        }
+    if (muted || this.currentAudio) this.updateLevels(muted ? 150 : 300);
+    else this.playIfReady();
+  }
+
+  duckForFeedback(duration: number) {
+    if (!this.currentAudio || !this.enabled || this.speechMuted) return;
+    window.clearTimeout(this.feedbackTimer);
+    this.feedbackTimer = window.setTimeout(() => {
+      this.feedbackTimer = undefined;
+      this.updateLevels(360);
+    }, duration);
+    this.updateLevels(80);
+  }
+
+  private updateLevels(duration: number) {
+    if (!this.enabled) return;
+    for (const audio of this.playback.keys()) {
+      if (audio === this.currentAudio) {
+        this.fadeTo(audio, this.getEffectiveVolume(), duration);
+      } else {
+        this.fadeTo(audio, 0, duration, () => this.release(audio));
       }
-    } else if (this.currentAudio && this.enabled) {
-      this.fadeTo(this.currentAudio, this.getEffectiveVolume(), 300);
-    } else {
-      this.playIfReady();
     }
   }
 
@@ -96,7 +99,8 @@ export class BackgroundMusicManager {
   }
 
   private getEffectiveVolume() {
-    return this.speechMuted ? 0 : this.targetVolume;
+    if (this.speechMuted) return 0;
+    return this.feedbackTimer === undefined ? this.targetVolume : this.targetVolume * 0.46;
   }
 
   private getNextTrack() {
@@ -110,7 +114,7 @@ export class BackgroundMusicManager {
   }
 
   private playNextTrack() {
-    if (!this.enabled || !this.requested || this.retryTimer !== undefined) return;
+    if (!this.enabled || !this.requested || this.retryTimer !== undefined || typeof Audio === "undefined") return;
     const nextTrack = this.getNextTrack();
     if (!nextTrack) return;
 
@@ -191,6 +195,8 @@ export class BackgroundMusicManager {
   }
 
   private fadeOutAll() {
+    window.clearTimeout(this.feedbackTimer);
+    this.feedbackTimer = undefined;
     if (this.retryTimer !== undefined) {
       window.clearTimeout(this.retryTimer);
       this.retryTimer = undefined;

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, Check, Dices, Feather, Sparkles, Volume2, VolumeX, Zap } from "lucide-react";
+import { BookOpen, Dices, Feather, Sparkles, Volume2, VolumeX, Zap } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -11,6 +11,7 @@ import {
 import { DIFFICULTY_OPTIONS } from "../math/floridaBestMath";
 import { playClick } from "../lib/sounds";
 import { DEFAULT_QUEST_LENGTH, QUEST_LENGTH_OPTIONS } from "../questLengths";
+import { ChallengeChoices } from "../components/ChallengeChoices";
 import "./title.css";
 
 type TitleScreenProps = {
@@ -71,18 +72,7 @@ export function TitleScreen({ onBegin, onQuickStart, muted, onMuteChange }: Titl
               </DialogHeader>
               <fieldset>
                 <legend><Sparkles aria-hidden="true" /> Challenge Level</legend>
-                <div className="quick-options">
-                  {DIFFICULTY_OPTIONS.map(option => (
-                    <button key={option.key} className="mq-focus quick-option"
-                      aria-pressed={level === option.value}
-                      onClick={() => { playClick(); setLevel(option.value); }}
-                      data-testid={`button-quick-start-${option.key}`}>
-                      <strong>{option.label}</strong>
-                      <span>{option.key === "extreme" ? "Advanced " : ""}Grade {option.gradeBand}</span>
-                      {level === option.value && <Check aria-hidden="true" />}
-                    </button>
-                  ))}
-                </div>
+                <ChallengeChoices level={level} onSelect={setLevel} prefix="quick-start" />
               </fieldset>
               <fieldset>
                 <legend><BookOpen aria-hidden="true" /> Quest Length</legend>

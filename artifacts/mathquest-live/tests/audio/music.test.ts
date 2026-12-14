@@ -346,3 +346,44 @@ test("lowering the volume to zero also silences the outgoing crossfade", async (
   assert.ok(FakeAudio.all.every((audio) => audio.volume === 0));
   assert.equal(firstAudio().paused, true);
 });
+
+test("feedback makes space in the music, then restores the latest volume", async () => {
+  manager.unlock();
+  await clock.advance(1000);
+  manager.duckForFeedback(500);
+  await clock.advance(120);
+  assert.ok(firstAudio().volume > 0 && firstAudio().volume < 0.3);
+  manager.setVolume(0.7);
+  await clock.advance(300);
+  assert.ok(firstAudio().volume < 0.4);
+  await clock.advance(480);
+  assert.equal(firstAudio().volume, 0.7);
+});
+
+test("overlapping feedback cannot undo speech mute or restart a stopped quest", async () => {
+  manager.unlock();
+  await clock.advance(1000);
+  manager.duckForFeedback(300);
+  await clock.advance(180);
+  manager.duckForFeedback(1300);
+  await clock.advance(500);
+  assert.ok(firstAudio().volume < 0.3);
+  manager.setSpeechMuted(true);
+  await clock.advance(1400);
+  assert.equal(firstAudio().volume, 0);
+  manager.setSpeechMuted(false);
+  await clock.advance(500);
+  assert.equal(firstAudio().volume, 0.5);
+  manager.duckForFeedback(1300);
+  manager.stop();
+  await clock.advance(1600);
+  assert.equal(firstAudio().paused, true);
+  assert.equal(firstAudio().volume, 0);
+  assert.equal(FakeAudio.all.length, 1);
+});
+
+test("a browser without HTML audio still permits a quest", () => {
+  Reflect.deleteProperty(globalThis, "Audio");
+  manager.unlock();
+  assert.equal(FakeAudio.all.length, 0);
+});
