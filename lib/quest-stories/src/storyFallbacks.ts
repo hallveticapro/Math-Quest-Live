@@ -372,7 +372,7 @@ export function buildGenreFallbackEnding(
   const { setting, objective, helper, world } = context;
   const final = BEATS[BEATS.length - 1];
   const choice = final.choices(context).indexOf(chosenAction ?? "");
-  const firstLine = final.outcomes(context)[choice < 0 ? 0 : choice];
+  const firstLine = choice < 0 ? `${heroName} and the team take the last step.` : final.outcomes(context)[choice];
   return {
     endingTitle: "A Place on the Map",
     endingText: `${firstLine} The ${helper} opens the map to its last page. Together, they ${objective} in ${setting}.\n\n${world.celebration} The guide ties a ribbon around ${heroName}'s map. "We did it together!"\n\nThe next blank page can wait. Today belongs to everyone who helped.`,

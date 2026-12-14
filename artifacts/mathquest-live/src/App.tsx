@@ -12,7 +12,7 @@ import {
   type StoryTurnResponse,
 } from "@workspace/api-client-react";
 import {
-  buildGenreFallbackEnding, buildGenreFallbackScene, createLocalPlan, type StoryPlan,
+  buildGenreFallbackScene, createLocalPlan, type StoryPlan,
 } from "@workspace/quest-stories";
 import { GameState, INITIAL_STATE, Hero } from "./types";
 import {
@@ -31,6 +31,7 @@ import {
 } from "./lib/sounds";
 import { backgroundMusicManager } from "./lib/musicManager";
 import { currentChapter, storyHistory } from "./lib/storyHistory";
+import { bookEnding, nextBookPage } from "./lib/bookContinuation";
 import { QuestRequests } from "./lib/questRequests";
 
 import type { QuickWorld } from "./adventureOptions";
@@ -412,7 +413,7 @@ export default function App() {
         chosenAction: state.chosenAction ?? undefined,
         mathSolved: newMathSolved,
       }, { signal }),
-      () => buildGenreFallbackEnding(state.bookPlan, state.hero.name, state.chosenAction ?? undefined),
+      () => bookEnding(state),
     );
     if (!result || !isCurrentQuest(requests)) return;
     setState(s => ({
@@ -455,9 +456,7 @@ export default function App() {
         chosenAction: state.chosenAction || "",
         mathResult: `Solved a ${state.recoveryMode ? "recovery" : "standard"} ${problem.difficulty} problem practicing ${problem.skillLabel || problem.skill}.`,
       }, { signal }),
-      () => buildGenreFallbackScene(state.bookPlan, {
-        turn: nextTurn, maxTurns: state.maxTurns, heroName: state.hero.name, chosenAction: state.chosenAction ?? undefined,
-      }),
+      () => nextBookPage(state),
     );
     if (!result || !isCurrentQuest(requests)) return;
     setState(s => ({

@@ -318,3 +318,29 @@ test("a missing server still offers a different chapter and choice response", as
   await expect(page.locator(".quest-prose")).toContainText("The blue ribbon bends each time a chime swings.");
   expect(requests).toHaveLength(1);
 });
+
+test("a generated choice carries across the switch to the built-in book", async ({ page }) => {
+  await page.route("**/api/game/*", route => {
+    if (route.request().url().endsWith("/start")) {
+      return route.fulfill({ json: {
+        ...scene("A trail through Silver Town"),
+        choices: [
+          { id: "A", label: "Follow the sleigh tracks" },
+          { id: "B", label: "Check the frozen fountain" },
+          { id: "C", label: "Visit the ice library" },
+        ],
+        bookOpening: { setting: "Silver Town", helpers: "Flurry", objective: "find the lights", detail: "the snow shines" },
+      } });
+    }
+    return route.fulfill({ status: 429, json: { error: "rate_limited" } });
+  });
+
+  await startWinterQuest(page);
+  await selectAction(page, false, "B");
+  await solveGate(page);
+  await expect(page.getByRole("heading", { name: "An Answer from the Hill" })).toBeVisible();
+  const prose = await page.locator(".quest-prose").innerText();
+  expect(prose).toContain("Check the frozen fountain");
+  expect(prose).toContain("Flurry");
+  expect(prose).not.toMatch(/sleigh tracks|ice library|longest chime/);
+});
