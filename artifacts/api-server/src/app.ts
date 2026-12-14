@@ -1,7 +1,7 @@
 import type { ServerResponse } from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import express, { type Express } from "express";
+import express, { type ErrorRequestHandler, type Express } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
@@ -66,6 +66,10 @@ app.use(
   }),
 );
 app.use("/api", router);
+app.use("/api", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.status(404).json({ error: "not_found" });
+});
 
 if (process.env.NODE_ENV === "production") {
   const staticDir = path.resolve(process.env.STATIC_DIR ?? "public");
@@ -123,5 +127,35 @@ if (process.env.NODE_ENV === "production") {
     logger.warn({ staticDir }, "Production static frontend not found");
   }
 }
+
+const handleError: ErrorRequestHandler = (error: unknown, req, res, next) => {
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
+  const errorStatus =
+    error !== null && typeof error === "object" && "status" in error
+      ? error.status
+      : undefined;
+  const status =
+    typeof errorStatus === "number" &&
+    Number.isInteger(errorStatus) &&
+    errorStatus >= 400 &&
+    errorStatus < 500
+      ? errorStatus
+      : 500;
+  const code =
+    status === 413
+      ? "request_too_large"
+      : status === 415
+        ? "unsupported_media_type"
+        : status < 500
+          ? "invalid_request"
+          : "internal_server_error";
+  if (status === 500) req.log.error({ status }, "Request failed");
+  res.setHeader("Cache-Control", "no-store");
+  res.status(status).json({ error: code });
+};
+app.use(handleError);
 
 export default app;
