@@ -42,6 +42,9 @@ npm run dev
 npm run build
 npm run validate:math
 npm run validate:images
+npm run validate:quest-starts
+npm run test:unit
+npm run test:smoke
 ```
 
 Useful targeted commands:
@@ -60,7 +63,7 @@ Notes:
 - Frontend dev default: `http://localhost:18567`.
 - Backend dev default: `http://localhost:8080`, with Vite proxying `/api`.
 - `npm run build` runs typechecks first, then builds packages that define a build script.
-- There is no separate lint script or general unit-test framework unless one is added later.
+- Node tests use the built-in test runner. Playwright builds and tests the local server without provider credentials. `npm run test:browsers` adds Firefox and WebKit.
 
 ## Generated And Local Files
 
@@ -112,7 +115,7 @@ pnpm --filter @workspace/api-spec run codegen
 
 - Docker build uses the root `Dockerfile`.
 - `docker-compose.yml` serves a local production-like app on port `3000`.
-- GitHub Actions publishes Docker images from `.github/workflows/docker-publish.yml` on `main`, semantic version tags, and manual dispatch.
+- GitHub Actions runs `.github/workflows/verify.yml` on pull requests and before publishing. It publishes Docker images from `.github/workflows/docker-publish.yml` on `main`, semantic version tags, and manual dispatch.
 - Production serves the backend API and built frontend from Express.
 - `STATIC_DIR` defaults to the built frontend locally and `/app/public` in Docker.
 

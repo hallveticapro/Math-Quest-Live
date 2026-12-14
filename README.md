@@ -63,6 +63,7 @@ Required:
 
 Optional:
 
+- `BIND_HOST` controls the listening interface. Leave it unset for container publishing. Set it to `127.0.0.1` to listen only on IPv4 loopback.
 - `OPENAI_MODEL` - Story model used by the backend. Defaults to `gpt-4.1-mini`.
 - `STORY_TIMEOUT_MS` - Maximum time the backend waits for AI story text before returning safe fallback content. Defaults to `30000`.
 - `RATE_LIMIT_ENABLED` - Enables simple in-memory rate protection for AI-cost endpoints. Defaults to `true`.
@@ -149,6 +150,7 @@ npm run build
 npm run validate:math
 npm run validate:images
 npm run validate:quest-starts
+npm run test:unit
 npm run test:smoke
 ```
 
@@ -160,7 +162,9 @@ pnpm --filter @workspace/api-server run typecheck
 pnpm --filter @workspace/api-spec run codegen
 ```
 
-There is no general lint or unit-test script currently. Do not assume one exists unless a future package manifest adds it.
+`npm test` runs both the Node tests and the Chromium journeys. For a first run, install the browser with `pnpm exec playwright install chromium`. The default suite builds the app and starts a temporary production server on loopback with no provider key and image generation disabled. Supplying `PLAYWRIGHT_BASE_URL` skips the local server and runs the smaller set of `.spec.ts` checks against that target. Only use disposable test environments.
+
+For all three engines, run `pnpm exec playwright install --with-deps` once, then `npm run test:browsers`. To target one engine, use `npm run test:browsers -- --project=firefox` or `--project=webkit`. On headless Linux, Firefox playback checks need a running audio service with a real or virtual output.
 
 Generated API files live in `lib/api-client-react/src/generated/` and `lib/api-zod/src/generated/`. If `lib/api-spec/openapi.yaml` changes, regenerate those clients with:
 
@@ -345,11 +349,7 @@ docker run --env-file .env -p 3000:3000 mathquest-live
 
 ## GitHub Actions Image Build
 
-Workflow file:
-
-```text
-.github/workflows/docker-publish.yml
-```
+`.github/workflows/verify.yml` runs on pull requests and before each Docker publication. It checks the frozen install, generated API clients, types, math, illustrations, story openings, unit tests and Chromium journeys. Only the Docker job in `.github/workflows/docker-publish.yml` can write packages. It requires verification to pass.
 
 Pushing to `main` builds and publishes a Docker image to GitHub Container Registry.
 

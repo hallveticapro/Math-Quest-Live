@@ -1,0 +1,37 @@
+name: Verify
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install workspace
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+      - name: Check generated API clients
+        run: |
+          pnpm --filter @workspace/api-spec run codegen
+          git status --short -- lib/api-client-react/src lib/api-zod/src
+          test -z "$(git status --porcelain -- lib/api-client-react/src lib/api-zod/src)"
+      - run: pnpm run typecheck
+      - run: pnpm run validate:math
+      - run: pnpm run validate:images
+      - run: pnpm run validate:quest-starts
+      - run: pnpm run test:unit
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Build and play through the local app
+        run: pnpm run test:smoke
