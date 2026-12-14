@@ -111,6 +111,7 @@ export type ParsedPrepareBody = NonNullable<ReturnType<typeof parsePrepareBody>>
 export function validatePreparedGameInput(data: ParsedPrepareBody) {
   if (
     !validateCommonGameInput(data) ||
+    !Number.isInteger(data.turn) ||
     data.turn < 1 ||
     data.turn > data.maxTurns ||
     !isValidStoryStateText(data.storySummary, 1600) ||
