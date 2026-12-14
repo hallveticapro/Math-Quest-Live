@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Toaster } from "@/components/ui/toaster";
-import { useToast } from "@/hooks/use-toast";
 
 import {
   getEnding,
@@ -112,7 +110,7 @@ function historyWithChosenAction(history: string, chosenAction: string | null) {
   return appendStoryHistory(history, `Chosen action: ${chosenAction}`);
 }
 
-function GameApp() {
+export default function App() {
   const [state, setState] = useState<GameState>(INITIAL_STATE);
   const pendingPreparationRef =
     useRef<Promise<PrepareGameStepResponse | null> | null>(null);
@@ -134,7 +132,6 @@ function GameApp() {
   const [backgroundMusicVolume, setBackgroundMusicVolume] = useState(0.5);
   const [soundEffectsEnabled, setSoundEffectsEnabledState] = useState(true);
   const [effectsVolume, setEffectsVolume] = useState(DEFAULT_EFFECTS_VOLUME);
-  const { toast } = useToast();
 
   useEffect(() => {
     applyColorScheme(state.colorSchemeId);
@@ -268,6 +265,7 @@ function GameApp() {
     recentProblemDomainsRef.current = [];
     setState((s) => ({
       ...s,
+      bookStartedAt: null,
       hero,
       difficulty,
       adventureSeed,
@@ -325,14 +323,10 @@ function GameApp() {
       })
       .catch(() => {
         if (!isCurrentQuest(requests)) return;
-        toast({
-          variant: "destructive",
-          title: "Connection fading...",
-          description: "Using fallback magic to continue.",
-        });
         setState((s) => ({
           ...s,
           isLoading: false,
+          bookStartedAt: 1,
           sceneTitle: FALLBACK_SCENE.sceneTitle,
           storyText: FALLBACK_SCENE.storyText,
           illustration: null,
@@ -542,7 +536,7 @@ function GameApp() {
         }, { signal }));
       } catch {
         if (!isCurrentQuest(requests)) return;
-        toast({ variant: "destructive", title: "Connection fading...", description: "Using fallback magic to continue." });
+        setState(s => ({ ...s, bookStartedAt: s.bookStartedAt ?? nextTurn }));
         result = { ...FALLBACK_SCENE, sceneTitle: `${FALLBACK_SCENE.sceneTitle} (Part ${nextTurn})`, safetyRating: "kid_safe" };
       }
     }
@@ -638,7 +632,7 @@ function GameApp() {
   };
 
   return (
-    <div className="mq-app min-h-screen font-sans selection:bg-[var(--mq-primary)]/30">
+    <div className="mq-app">
       {state.screen === "title" && (
         <TitleScreen
           onBegin={() => {
@@ -702,14 +696,5 @@ function GameApp() {
         <AppInfoDialog />
       )}
     </div>
-  );
-}
-
-export default function App() {
-  return (
-    <>
-      <GameApp />
-      <Toaster />
-    </>
   );
 }

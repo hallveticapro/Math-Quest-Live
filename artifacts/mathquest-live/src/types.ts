@@ -52,6 +52,7 @@ export type GameState = {
   maxTurns: number;
   mathSolved: number;
   episodeId: string | null;
+  bookStartedAt: number | null;
   storySummary: string;
   storyHistory: string;
   sceneTitle: string;
@@ -80,6 +81,7 @@ export const INITIAL_STATE: GameState = {
   maxTurns: 8,
   mathSolved: 0,
   episodeId: null,
+  bookStartedAt: null,
   storySummary: "",
   storyHistory: "",
   sceneTitle: "",

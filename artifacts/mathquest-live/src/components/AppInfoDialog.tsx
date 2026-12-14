@@ -16,13 +16,13 @@ export function AppInfoDialog({ variant = "floating" }: { variant?: "floating" |
     <Dialog>
       <DialogTrigger asChild>
         <button aria-label="Open information" onClick={playClick} data-testid="button-app-info"
-          className={variant === "floating" ? "mq-focus fixed right-[max(1rem,env(safe-area-inset-right))] top-[max(1rem,env(safe-area-inset-top))] z-40" : "mq-focus"}>
+          className={variant === "floating" ? "mq-focus info-floating" : "mq-focus"}>
           <Info aria-hidden="true" />
         </button>
       </DialogTrigger>
       <DialogContent className="about-panel">
         <DialogHeader>
-          <DialogTitle className="rs-title text-3xl">About MathQuest Live</DialogTitle>
+          <DialogTitle>About MathQuest Live</DialogTitle>
           <DialogDescription>A storybook adventure for grades 3–5.</DialogDescription>
         </DialogHeader>
         <section>
@@ -44,7 +44,7 @@ export function AppInfoDialog({ variant = "floating" }: { variant?: "floating" |
             {links.map(([name, url]) => <a key={url} className="mq-focus" href={url} target="_blank" rel="noopener noreferrer">{name}<ExternalLink aria-hidden="true" /></a>)}
           </div>
         </details>
-        <p className="text-sm text-[var(--mq-text-muted)]">© 2026 MathQuest Live · Andrew Hall</p>
+        <p className="about-credit">© 2026 MathQuest Live · Andrew Hall</p>
       </DialogContent>
     </Dialog>
   );

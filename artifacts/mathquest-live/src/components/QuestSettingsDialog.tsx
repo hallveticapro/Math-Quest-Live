@@ -42,7 +42,7 @@ export function QuestSettingsDialog({
       </DialogTrigger>
       <DialogContent className="settings-panel">
         <DialogHeader>
-          <DialogTitle className="rs-title text-3xl">Quest Settings</DialogTitle>
+          <DialogTitle>Quest Settings</DialogTitle>
           <DialogDescription>These settings reset when you refresh the page.</DialogDescription>
         </DialogHeader>
         <div className="audio-controls">

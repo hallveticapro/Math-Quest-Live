@@ -1,5 +1,8 @@
 @supports (background-image: image-set(url("") type("image/avif"))) {
   :root {--panorama:image-set(url("/images/moonrise.avif") type("image/avif"),url("/images/moonrise.webp") type("image/webp"));}
+  @media (max-aspect-ratio: 4/5) {
+    :root {--panorama:image-set(url("/images/moonrise-portrait.avif") type("image/avif"),url("/images/moonrise-portrait.webp") type("image/webp"));}
+  }
 }
 .quest-shell {
   position: relative;

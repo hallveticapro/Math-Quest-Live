@@ -97,7 +97,7 @@ export function TitleScreen({ onBegin, onQuickStart, muted, onMuteChange }: Titl
               }
             }}>
               <DialogHeader>
-                <DialogTitle className="rs-title flex items-center gap-2 text-3xl">
+                <DialogTitle>
                   <Zap aria-hidden="true" /> Quick Start
                 </DialogTitle>
                 <DialogDescription>

@@ -3,7 +3,6 @@ import { promisify } from "node:util";
 import { readFile, writeFile } from "node:fs/promises";
 import { brotliCompress, constants, gzip } from "node:zlib";
 import react from "@vitejs/plugin-react";
-import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 
 function precompressedAssets(): Plugin {
@@ -70,7 +69,7 @@ const allowedHosts = readAllowedHosts();
 
 export default defineConfig({
   base: basePath,
-  plugins: [react(), tailwindcss(), precompressedAssets()],
+  plugins: [react(), precompressedAssets()],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),

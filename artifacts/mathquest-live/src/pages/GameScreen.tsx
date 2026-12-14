@@ -107,7 +107,7 @@ function ExitQuest({ onExit }: { onExit: () => void }) {
     </DialogTrigger>
     <DialogContent className="exit-dialog">
       <DialogHeader>
-        <DialogTitle className="rs-title text-3xl">Leave this quest?</DialogTitle>
+        <DialogTitle>Leave this quest?</DialogTitle>
         <DialogDescription>Your progress will be lost when you return to the title screen.</DialogDescription>
       </DialogHeader>
       <div className="exit-actions">
@@ -151,6 +151,7 @@ function StoryPage({ state, onChoiceSelect }: Pick<GameScreenProps, "state" | "o
           </span>
           <ReadAloud text={state.storyText} />
         </div>
+        {state.bookStartedAt === state.turn && <p className="book-notice" role="status">Continuing with the built-in story. You can finish your quest here.</p>}
         <h1 className="story-title" tabIndex={-1}>{state.sceneTitle}</h1>
         <div className="quest-prose">{state.storyText.split(/\n\s*\n/).map((paragraph, i) => <p key={i}>{paragraph}</p>)}</div>
       </div>
@@ -212,8 +213,8 @@ function Challenge({ state, problem, onMathAnswer }: Pick<GameScreenProps, "stat
           </DialogTrigger>
           <DialogContent className="story-dialog">
             <DialogHeader>
-              <DialogTitle className="rs-title text-2xl">{state.sceneTitle}</DialogTitle>
-              <DialogDescription className="whitespace-pre-wrap">{state.storyText}</DialogDescription>
+              <DialogTitle>{state.sceneTitle}</DialogTitle>
+              <DialogDescription>{state.storyText}</DialogDescription>
             </DialogHeader>
             <p className="chosen-action"><ArrowRight aria-hidden="true" /> {state.chosenAction}</p>
           </DialogContent>
