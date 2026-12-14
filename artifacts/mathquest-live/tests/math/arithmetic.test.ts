@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { uniqueChoices } from "../../src/math/engineCore";
+import { GRADE3_GENERATORS } from "../../src/math/generators/grade3";
 import { GRADE5_GENERATORS } from "../../src/math/generators/grade5";
 import { GRADE5_EXTREME_GENERATORS } from "../../src/math/generators/grade5Extreme";
 import { DIFFICULTY_OPTIONS } from "../../src/math/floridaBestMath";
@@ -36,6 +37,74 @@ function assertNumericChoices(
   assert.equal(choices.filter((choice) => Number(choice) === answer).length, 1);
   assert.equal(new Set(choices.map(Number)).size, 4);
 }
+
+test("Grade 3 temperatures describe a change, with a matching operation and scale", () => {
+  for (let start = 45; start <= 68; start++) {
+    for (let change = 5; change <= 18; change++) {
+      for (const cooling of [true, false]) {
+        const problem = withRandom(
+          [
+            0.9,
+            chooseInteger(start, 45, 68),
+            chooseInteger(change, 5, 18),
+            cooling ? 0 : 0.9,
+          ],
+          GRADE3_GENERATORS.g3MeasurementMassVolume,
+        );
+        assert.doesNotMatch(problem.prompt, /bag|recipe/i);
+        assert.match(problem.prompt, cooling ? /drops/i : /rises/i);
+        assert.match(problem.prompt, /Fahrenheit/);
+        assert.match(problem.hint, cooling ? /subtract/i : /add/i);
+        const expected = cooling ? start - change : start + change;
+        assert.equal(problem.correctAnswer, `${expected}°F`, problem.prompt);
+        const choices = uniqueChoices(
+          problem.correctAnswer,
+          problem.wrongAnswers,
+        );
+        assert.equal(new Set(choices).size, 4);
+        for (const choice of choices) assert.match(choice, /^\d+°F$/);
+      }
+    }
+  }
+});
+
+test("Grade 3 measurement comparisons cover ties and one-unit differences", () => {
+  for (const [index, unit, a1, a2, b1, b2] of [
+    [0, "gram", 120, 450, 80, 320],
+    [1, "milliliter", 150, 600, 75, 350],
+  ] as const) {
+    for (const [first, second] of [
+      [201, 201],
+      [201, 200],
+      [200, 201],
+      [200, 247],
+    ]) {
+      const problem = withRandom(
+        [
+          chooseInteger(index, 0, 2),
+          chooseInteger(first, a1, a2),
+          chooseInteger(second, b1, b2),
+          0.1,
+        ],
+        GRADE3_GENERATORS.g3MeasurementMassVolume,
+      );
+      const difference = Math.abs(first - second);
+      assert.equal(
+        problem.correctAnswer,
+        `${difference} ${unit}${difference === 1 ? "" : "s"}`,
+      );
+      if (difference === 0) assert.doesNotMatch(problem.prompt, /larger|more/);
+      if (unit === "milliliter")
+        assert.doesNotMatch(problem.prompt, /supply bag/);
+    }
+  }
+  const equalLengths = withRandom(
+    [chooseInteger(22, 12, 48), chooseInteger(22, 8, 36), 0.1],
+    GRADE3_GENERATORS.g3MeasurementLength,
+  );
+  assert.doesNotMatch(equalLengths.prompt, /longer/);
+  assert.equal(equalLengths.correctAnswer, "0 inches");
+});
 
 test("every grade 5 power-of-ten input keeps the exact decimal result", () => {
   for (let tenths = 12; tenths <= 98; tenths += 1) {
@@ -74,9 +143,12 @@ test("every rounding input follows decimal half-up rounding at each target place
         ],
         GRADE5_GENERATORS.g5DecimalRounding,
       );
-      const digits = problem.prompt.match(/Round ([\d.]+) /)![1].replace(".", "");
+      const digits = problem.prompt
+        .match(/Round ([\d.]+) /)![1]
+        .replace(".", "");
       const cut = digits.length - 3 + decimals;
-      const roundedDigits = Number(digits.slice(0, cut)) + (Number(digits[cut]) >= 5 ? 1 : 0);
+      const roundedDigits =
+        Number(digits.slice(0, cut)) + (Number(digits[cut]) >= 5 ? 1 : 0);
       const expected = roundedDigits / 10 ** decimals;
       assert.equal(Number(problem.correctAnswer), expected, problem.prompt);
       if (thousandths % 10 === 5) {

@@ -399,7 +399,7 @@ function g3MeasurementLength(): ProblemCore {
     const shorter = Math.min(first, second);
     const answer = longer - shorter;
     return {
-      prompt: `A ribbon is ${longer} inches long. A rope is ${shorter} inches long. How many inches longer is the ribbon?`,
+      prompt: `A ribbon is ${longer} inches long. A rope is ${shorter} inches long. What is the difference in their lengths in inches?`,
       correctAnswer: unitAnswer(answer, "inch", "inches"),
       wrongAnswers: [
         longer + shorter,
@@ -408,7 +408,7 @@ function g3MeasurementLength(): ProblemCore {
         Math.max(1, answer - 1),
         answer + 1,
       ].map((value) => unitAnswer(value, "inch", "inches")),
-      hint: "A comparison question asks how much more or less. Subtract the shorter length from the longer length.",
+      hint: "To find the difference between two lengths, subtract one measurement from the other.",
       secondHint: "Line up the two lengths and find the difference between them.",
     };
   }
@@ -430,48 +430,49 @@ function g3MeasurementLength(): ProblemCore {
 }
 
 function g3MeasurementMassVolume(): ProblemCore {
-  const contexts = [
-    { unit: "grams", itemA: "crystal dust", itemB: "moon sand", minA: 120, maxA: 450, minB: 80, maxB: 320 },
-    { unit: "milliliters", itemA: "blue potion", itemB: "gold potion", minA: 150, maxA: 600, minB: 75, maxB: 350 },
-    { unit: "degrees", itemA: "morning cave temperature", itemB: "afternoon cave temperature", minA: 45, maxA: 68, minB: 5, maxB: 18 },
-  ];
-  const context = contexts[randInt(0, contexts.length - 1)];
-  const first = randInt(context.minA, context.maxA);
-  const second = randInt(context.minB, context.maxB);
-  const compare = Math.random() < 0.45;
-
-  if (compare) {
-    const larger = Math.max(first, second);
-    const smaller = Math.min(first, second);
-    const answer = larger - smaller;
+  const context = randInt(0, 2);
+  if (context === 2) {
+    const start = randInt(45, 68);
+    const change = randInt(5, 18);
+    const cooling = Math.random() < 0.45;
+    const answer = cooling ? start - change : start + change;
     return {
-      prompt: `One supply bag has ${larger} ${context.unit} of ${context.itemA}. Another has ${smaller} ${context.unit} of ${context.itemB}. How many more ${context.unit} are in the larger bag?`,
-      correctAnswer: `${answer} ${context.unit}`,
-      wrongAnswers: [
-        `${larger + smaller} ${context.unit}`,
-        `${larger} ${context.unit}`,
-        `${smaller} ${context.unit}`,
-        `${answer + 10} ${context.unit}`,
-        `${Math.max(1, answer - 10)} ${context.unit}`,
-      ],
-      hint: "When a problem asks how many more, compare the two measurements.",
-      secondHint: "Subtract the smaller measurement from the larger measurement, and keep the same unit.",
+      prompt: `A thermometer by the cave reads ${start} degrees Fahrenheit. The temperature ${cooling ? "drops" : "rises"} ${change} degrees. What does the thermometer read now?`,
+      correctAnswer: `${answer}°F`,
+      wrongAnswers: [cooling ? start + change : start - change, start, answer + 1, answer - 1]
+        .map(value => `${value}°F`),
+      hint: cooling
+        ? "The air got cooler. Subtract the change from the starting temperature."
+        : "The air got warmer. Add the change to the starting temperature.",
+      secondHint: `Start at ${start} on a thermometer. Count ${cooling ? "down" : "up"} ${change} marks, one degree at a time.`,
     };
   }
 
-  const answer = first + second;
+  const liquid = context === 1;
+  const unit = liquid ? "milliliter" : "gram";
+  const first = liquid ? randInt(150, 600) : randInt(120, 450);
+  const second = liquid ? randInt(75, 350) : randInt(80, 320);
+  const compare = Math.random() < 0.45;
+  const total = first + second;
+  const difference = Math.abs(first - second);
+  const answer = compare ? difference : total;
+  const supplies = liquid
+    ? `A blue bottle holds ${first} milliliters of potion. A gold bottle holds ${second} milliliters.`
+    : `A wizard has ${first} grams of crystal dust and ${second} grams of moon sand.`;
+  const question = compare
+    ? `What is the difference between the two amounts in ${unit}s?`
+    : `How many ${unit}s are there altogether?`;
   return {
-    prompt: `A recipe uses ${first} ${context.unit} of ${context.itemA} and ${second} ${context.unit} of ${context.itemB}. How many ${context.unit} are used altogether?`,
-    correctAnswer: `${answer} ${context.unit}`,
-    wrongAnswers: [
-      `${Math.abs(first - second)} ${context.unit}`,
-      `${first} ${context.unit}`,
-      `${second} ${context.unit}`,
-      `${answer + 10} ${context.unit}`,
-      `${Math.max(1, answer - 10)} ${context.unit}`,
-    ],
-    hint: "Altogether means combine the measurements.",
-    secondHint: "Add the two measurements and keep the unit with your answer.",
+    prompt: `${supplies} ${question}`,
+    correctAnswer: unitAnswer(answer, unit),
+    wrongAnswers: [compare ? total : difference, first, second, answer + 10, Math.max(1, answer - 10)]
+      .map(value => unitAnswer(value, unit)),
+    hint: compare
+      ? "Subtract the two amounts to find the difference. Start with the greater number if they differ."
+      : "Altogether means you need to add the two amounts.",
+    secondHint: compare
+      ? `Count up from ${Math.min(first, second)} to ${Math.max(first, second)}. How far did you go?`
+      : "Add the ones, then the tens and hundreds. Keep the same unit.",
   };
 }
 
