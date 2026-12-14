@@ -1,4 +1,5 @@
 import { CROSSINGS } from "./crossings.js";
+import { ARRIVALS } from "./arrivals.js";
 import type { StoryPlan } from "./types.js";
 import { isSeasonalGenre, type ClassicQuestGenre } from "./genres.js";
 import { seasonalEnding, seasonalScene } from "./seasonalStories.js";
@@ -174,7 +175,7 @@ const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
   {
     art: "map",
     title: "The Helpful Detour",
-    text: ({ hero, helper, world: w }) => `At a rest stop, the ${helper} unrolls a springy route sketch. It shows a shortcut to ${w.crossing}, but its corners keep curling up.\n\nA pencil is just out of reach. How will ${hero} help?`,
+    text: ({ hero, helper, world: w }) => `The trail leads to a rest stop. The ${helper} unrolls a springy route sketch. It shows a shortcut to ${w.crossing}, but its corners keep curling up.\n\nA pencil is just out of reach. How will ${hero} help?`,
     choices: () => ["Hold the sketch flat", "Pass the pencil", "Check the shortcut"],
     outcomes: ({ hero, helper }) => [
       `${hero} holds the sketch flat, revealing a useful shortcut.`,
@@ -260,21 +261,11 @@ const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
       `${hero} tucks the marker into the guide's bag.`,
     ],
   },
-  {
-    art: "arrival",
-    title: "The Last Bend",
-    text: ({ hero, helper, world: w }) => `${capitalize(w.destination)} appears beyond the bend. ${hero} and the ${helper} hurry to a stand beside its entrance.\n\nThe stand has a map shelf, a ribbon clip, and a hollow for the marker. What goes first?`,
-    choices: () => ["Place the map", "Clip the ribbon", "Check the marker's hollow"],
-    outcomes: ({ hero }) => [
-      `${hero} places the map where the whole team can see it.`,
-      `${hero} clips the ribbon, keeping the final page open.`,
-      `${hero} checks the hollow and finds its matching outline.`,
-    ],
-  },
+  ARRIVALS,
   {
     art: "arrival",
     title: "The Pieces Belong Together",
-    text: ({ hero, world: w }) => `At the entrance stand, ${hero} finds an outline matching ${w.marker}. A folded instruction page shows a line from the outline to ${w.destination}.\n\nHow should ${hero} read the page?`,
+    text: ({ hero, world: w }) => `${hero} finds an outline beside the entrance matching ${w.marker}. A folded instruction page shows a line from the outline to ${w.destination}.\n\nHow should ${hero} read the page?`,
     choices: () => ["Unfold the page", "Turn it toward the entrance", "Compare it with the marker"],
     outcomes: ({ hero }) => [
       `${hero} unfolds the page, revealing the final step.`,
@@ -307,7 +298,7 @@ const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
   {
     art: "arrival",
     title: "One Brave Step from Home",
-    text: ({ hero, objective, helper, world: w }) => `${hero} reaches ${w.destination}. Here is the chance to ${objective}. A matching notch waits for the marker, and the ${helper} holds the final instruction page.\n\nHow will ${hero} start the last step?`,
+    text: ({ hero, objective, helper, world: w }) => `The final instruction page shows how to ${objective}. A matching notch waits for ${w.marker}. ${hero} and the ${helper} stand ready.\n\nHow will ${hero} start the last step?`,
     choices: () => ["Fit the marker", "Give the guide the signal", "Follow the final instruction"],
     outcomes: ({ hero }) => [
       `${hero} fits the marker into place.`,

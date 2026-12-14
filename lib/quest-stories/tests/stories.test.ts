@@ -205,3 +205,52 @@ test("every classic world has its own encounter and three consequences in every 
   assert.equal(encounters.size, CLASSIC_QUEST_GENRES.length);
   assert.equal(reactions.size, CLASSIC_QUEST_GENRES.length * 3);
 });
+
+
+test("classic arrivals bring every world to a distinct illustrated destination", () => {
+  const arrivals = new Set<string>();
+  const responses = new Set<string>();
+  for (const genre of CLASSIC_QUEST_GENRES) {
+    const plan = createLocalPlan(genre);
+    const titles = new Set<string>();
+    for (const [maxTurns, turn] of [[8, 6], [12, 9], [16, 12]]) {
+      const progress = { heroName: "Astra", turn, maxTurns };
+      const page = buildGenreFallbackScene(plan, progress);
+      titles.add(page.sceneTitle);
+      arrivals.add(page.sceneTitle);
+      const reactions = page.choices.map(({ label }) => buildGenreFallbackScene(plan, {
+        ...progress, turn: turn + 1, chosenAction: label,
+      }).storyText.split("\n\n")[0]);
+      assert.equal(new Set(reactions).size, 3, genre);
+      reactions.forEach(reaction => responses.add(reaction));
+      for (const choice of page.choices) {
+        assert.ok(choice.label.length <= 35, `${genre}: ${choice.label}`);
+      }
+      assert.ok(page.storyText.trim().split(/\s+/).length <= 52, genre);
+      assert.ok(page.storyText.endsWith("?"));
+    }
+    assert.equal(titles.size, 1, genre);
+  }
+  assert.equal(arrivals.size, CLASSIC_QUEST_GENRES.length);
+  assert.equal(responses.size, CLASSIC_QUEST_GENRES.length * 3);
+});
+
+
+test("the short map route establishes its rest stop before opening the route sketch", () => {
+  for (const genre of CLASSIC_QUEST_GENRES) {
+    const plan = createLocalPlan(genre);
+    const opening = buildGenreFallbackScene(plan, { heroName: "Astra", maxTurns: 8, turn: 1 });
+    for (const choice of opening.choices) {
+      const next = buildGenreFallbackScene(plan, {
+        heroName: "Astra", maxTurns: 8, turn: 2, chosenAction: choice.label,
+      });
+      assert.match(next.storyText, /The trail leads to a rest stop\./);
+      assert.ok(next.storyText.indexOf("rest stop") < next.storyText.indexOf("springy route sketch"));
+    }
+    for (const maxTurns of [8, 12, 16]) {
+      const final = buildGenreFallbackScene(plan, { heroName: "Astra", maxTurns, turn: maxTurns });
+      assert.equal(/arrives|reaches|have reached|Inside /.test(final.storyText), false);
+      assert.ok(final.storyText.includes(plan.opening.objective));
+    }
+  }
+});
