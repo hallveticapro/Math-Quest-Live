@@ -34,14 +34,11 @@ export function cleanupRateLimitBuckets() {
 
 setInterval(cleanupRateLimitBuckets, 60_000).unref();
 
-function readBoolean(value: string | undefined, fallback: boolean) {
-  if (value === undefined) return fallback;
-  return value.toLowerCase() === "true";
-}
+const disabledValues = new Set(["false", "0", "off", "no"]);
 
 export function createRateLimit({ maxRequestsEnv, defaultMaxRequests }: RateLimitOptions) {
   return (req: Request, res: Response, next: NextFunction) => {
-    if (!readBoolean(process.env.RATE_LIMIT_ENABLED, true)) {
+    if (disabledValues.has(process.env.RATE_LIMIT_ENABLED?.trim().toLowerCase() ?? "")) {
       next();
       return;
     }

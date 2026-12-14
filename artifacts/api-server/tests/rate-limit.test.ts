@@ -91,3 +91,22 @@ test("a sub-millisecond window cannot silently disable request limits", () => {
     process.env.RATE_LIMIT_WINDOW_MS = "1000";
   }
 });
+
+test("blank or unrecognized switches retain the default protection", () => {
+  for (const setting of [undefined, "", " ", "on", "1", "TRUE ", "tru", "flase", "disabled?"]) {
+    if (setting === undefined) delete process.env.RATE_LIMIT_ENABLED;
+    else process.env.RATE_LIMIT_ENABLED = setting;
+    const ip = `client_${requestId++}`;
+    assert.equal(request(ip).next, true);
+    assert.equal(request(ip).next, true);
+    assert.equal(request(ip).status, 429, JSON.stringify(setting));
+  }
+});
+
+test("explicit negative settings still opt out", () => {
+  for (const setting of ["false", " FALSE ", "off", "No", "0"]) {
+    process.env.RATE_LIMIT_ENABLED = setting;
+    const ip = `client_${requestId++}`;
+    for (let i = 0; i < 4; i++) assert.equal(request(ip).next, true);
+  }
+});

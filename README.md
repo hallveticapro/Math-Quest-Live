@@ -66,7 +66,7 @@ Optional:
 - `BIND_HOST` controls the listening interface. Leave it unset for container publishing. Set it to `127.0.0.1` to listen only on IPv4 loopback.
 - `OPENAI_MODEL` - Story model used by the backend. Defaults to `gpt-4.1-mini`.
 - `STORY_TIMEOUT_MS` - Maximum time the backend waits for AI story text before returning safe fallback content. Defaults to `30000`.
-- `RATE_LIMIT_ENABLED` - Enables simple in-memory rate protection for AI-cost endpoints. Defaults to `true`.
+- `RATE_LIMIT_ENABLED` - Request limits are on by default for routes that can incur provider costs. Only an explicit `false`, `0`, `no` or `off` disables them. Blank values and typos keep limits on.
 - `RATE_LIMIT_WINDOW_MS` - Rate-limit window length. Defaults to `60000`.
 - `RATE_LIMIT_MAX_REQUESTS` - Maximum game/story API requests per window. Defaults to `60`.
 - `IMAGE_RATE_LIMIT_MAX_REQUESTS` - Maximum image-status polling requests per window. Defaults to `20`.
