@@ -18,7 +18,7 @@ import {
 import { DIFFICULTY_OPTIONS } from "../../src/math/floridaBestMath";
 import { QUEST_LENGTH_OPTIONS } from "../../src/questLengths";
 import { buildQuickStartSession } from "../../src/quickStart";
-import { sceneArt, worldArt } from "../../src/sceneArt";
+import { epilogueArt, sceneArt, worldArt } from "../../src/sceneArt";
 
 function assertSameOptions(client: readonly string[], api: readonly string[]) {
   assert.deepEqual([...new Set(client)].sort(), [...api].sort());
@@ -63,7 +63,7 @@ function checkArt(url: string) {
   assert.equal(file.toString("ascii", 8, 12), "WEBP", url);
 }
 
-test("quick quests have one local illustration per chapter and each longer route includes the bonus art", () => {
+test("every seasonal chapter and ending has a distinct local illustration and description", () => {
   checkArt("/images/worlds/surprise.webp");
   for (const genre of classicStories) checkArt(worldArt(genre));
   for (const genre of SEASONAL_QUEST_GENRES) {
@@ -76,15 +76,25 @@ test("quick quests have one local illustration per chapter and each longer route
       for (let turn = 1; turn <= maxTurns; turn++) {
         const art = sceneArt(genre, turn, maxTurns);
         assert.ok(art);
-        assert.match(art.alt, genre === "Winter Lights" ? /fox|chime|spark|hill|owl|friends/i : /robin|star|train|express|rabbit|mouse|tree/i);
+        assert.match(art.alt, genre === "Winter Lights" ? /fox|chime|spark|hill|owl|friends|telescope|bell/i : /robin|star|train|express|rabbit|mouse|tree|bear|duckling/i);
         checkArt(art.url);
         illustrations.set(art.url, art.alt);
       }
-      assert.equal(illustrations.size, maxTurns === 8 ? 8 : 9);
+      assert.equal(illustrations.size, maxTurns);
       assert.equal(new Set(illustrations.values()).size, illustrations.size);
       const ending = sceneArt(genre, maxTurns, maxTurns, true);
       assert.ok(ending && !illustrations.has(ending.url));
       checkArt(ending.url);
+      const epilogue = epilogueArt(genre);
+      assert.ok(epilogue && !illustrations.has(epilogue.url) && epilogue.url !== ending.url);
+      checkArt(epilogue.url);
     }
   }
+});
+
+test("bonus illustrations match the events in a full-length story", () => {
+  assert.match(sceneArt("Winter Lights", 15, 16)!.alt, /star.*telescope/);
+  assert.match(sceneArt("Christmas Express", 11, 16)!.alt, /rabbits sing/);
+  assert.match(sceneArt("Christmas Express", 14, 16)!.alt, /duckling/);
+  assert.equal(epilogueArt("Fantasy"), undefined);
 });
