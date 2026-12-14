@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowLeft, ArrowRight, BookOpen, Check, Compass, Dices, Feather, FlaskConical,
+  ArrowLeft, ArrowRight, BookOpen, Compass, Dices, Feather, FlaskConical,
   Footprints, HeartPulse, Leaf, Map, PawPrint, Puzzle, Shield,
   Sparkles, Star, Telescope, WandSparkles, Wrench,
 } from "lucide-react";
@@ -10,6 +10,8 @@ import { applyColorScheme, DEFAULT_COLOR_SCHEME_ID, type ColorSchemeId } from ".
 import { DEFAULT_QUEST_LENGTH, QUEST_LENGTH_OPTIONS } from "../questLengths";
 import { resetScrollForTransition } from "../lib/scroll";
 import { playClick } from "../lib/sounds";
+import { ExitQuest } from "../components/ExitQuest";
+import { SetupOption as Option } from "../components/SetupOption";
 import { ColorChoices } from "../components/ColorChoices";
 import { genreSlug } from "../sceneArt";
 import { HeroPortrait, WorldThumbnail } from "../components/QuestArt";
@@ -33,20 +35,8 @@ const classIcons: Record<string, typeof WandSparkles> = {
   Guardian: Star, Cartographer: Map, Stargazer: Telescope, Alchemist: FlaskConical, "Puzzle Mage": Puzzle,
 };
 
-function Option({ id, selected, onPick, children }: {
-  id: string;
-  selected: boolean;
-  onPick: () => void;
-  children: ReactNode;
-}) {
-  return <button
-    className="mq-focus pick-option"
-    onClick={() => { playClick(); onPick(); }}
-    aria-pressed={selected}
-    data-testid={`button-${id}`}>
-    {children}
-    {selected && <Check className="pick-check" aria-hidden="true" />}
-  </button>;
+function OptionGrid({ children }: { children: ReactNode }) {
+  return <div className="pick-grid" role="radiogroup" aria-labelledby="setup-title">{children}</div>;
 }
 
 export function SetupScreen({ onStart, onPrepareStart, onCancel, topControls }: SetupScreenProps) {
@@ -112,7 +102,7 @@ export function SetupScreen({ onStart, onPrepareStart, onCancel, topControls }: 
     <main className="quest-shell setup-screen">
       <header className="quest-toolbar">
         <div className="quest-brand"><BookOpen aria-hidden="true" /> The Chronicler</div>
-        <div className="quest-tools">{topControls}</div>
+        <div className="quest-tools">{topControls}{step !== "intro" && <ExitQuest onExit={onCancel} setup />}</div>
       </header>
       <div className={`setup-book quest-panel step-${step}`}>
         {step !== "intro" && (
@@ -139,55 +129,55 @@ export function SetupScreen({ onStart, onPrepareStart, onCancel, topControls }: 
             {step === "colors" && <p>Try a color scheme to see it on this page.</p>}
           </div>
 
-          {step === "name" && <div className="pick-grid">
+          {step === "name" && <OptionGrid>
             {HERO_NAMES.map(option => <Option key={option} id={`name-${option}`} selected={name === option} onPick={() => setName(option)}>{option}</Option>)}
-          </div>}
+          </OptionGrid>}
 
-          {step === "pronouns" && <div className="pick-grid">
+          {step === "pronouns" && <OptionGrid>
             {HERO_PRONOUNS.map(option => <Option key={option} id={`pronouns-${option}`} selected={pronouns === option} onPick={() => setPronouns(option)}>
               <Feather aria-hidden="true" /><strong>{option}</strong>
               <small>{option === "she/her" ? "She" : "He"} opens the book.</small>
             </Option>)}
-          </div>}
+          </OptionGrid>}
 
           {step === "ancestry" && <>
-            <div className="pick-grid">
+            <OptionGrid>
               {HERO_ANCESTRIES.map(option => <Option key={option} id={`ancestry-${option}`} selected={ancestry === option} onPick={() => setAncestry(option)}>
                 <HeroPortrait ancestry={option} /><span>{option}</span>
               </Option>)}
-            </div>
+            </OptionGrid>
             <p className="pick-description" role="status"><strong>{ancestry}</strong> {HERO_ANCESTRY_DESCRIPTIONS[ancestry]}</p>
           </>}
 
           {step === "class" && <>
-            <div className="pick-grid">
+            <OptionGrid>
               {HERO_CLASSES.map(option => {
                 const Icon = classIcons[option] ?? Sparkles;
                 return <Option key={option} id={`class-${option}`} selected={className === option} onPick={() => setClassName(option)}>
                   <Icon aria-hidden="true" /><span>{option}</span>
                 </Option>;
               })}
-            </div>
+            </OptionGrid>
             <p className="pick-description" role="status"><strong>{className}</strong> {HERO_CLASS_DESCRIPTIONS[className]}</p>
           </>}
 
-          {step === "difficulty" && <div className="pick-grid">
+          {step === "difficulty" && <OptionGrid>
             {DIFFICULTY_OPTIONS.map((option, i) => <Option key={option.key} id={`difficulty-${option.key}`} selected={difficulty === option.value} onPick={() => setDifficulty(option.value)}>
               <span className="level-stars" aria-hidden="true">{Array.from({ length: i + 1 }, (_, n) => <Star key={n} />)}</span>
               <strong>{option.label}</strong>
               <span>{option.key === "extreme" ? "Advanced " : ""}Grade {option.gradeBand}</span>
               <small>{option.studentSummary}</small>
             </Option>)}
-          </div>}
+          </OptionGrid>}
 
-          {step === "length" && <div className="pick-grid">
+          {step === "length" && <OptionGrid>
             {QUEST_LENGTH_OPTIONS.map(option => <Option key={option.id} id={`quest-length-${option.id}`} selected={maxTurns === option.maxTurns} onPick={() => setMaxTurns(option.maxTurns)}>
               <BookOpen aria-hidden="true" /><strong>{option.label}</strong>
               <span>{option.maxTurns} challenges</span>
             </Option>)}
-          </div>}
+          </OptionGrid>}
 
-          {step === "seed" && <div className="pick-grid">
+          {step === "seed" && <OptionGrid>
             {QUEST_GENRES.map(option => <Option key={option} id={`genre-${genreSlug(option)}`} selected={genre === option} onPick={() => {
               if (option !== genre) setWorld("");
               setGenre(option);
@@ -195,7 +185,7 @@ export function SetupScreen({ onStart, onPrepareStart, onCancel, topControls }: 
               {option === SURPRISE_GENRE ? <span className="world-tile mystery-tile"><Dices aria-hidden="true" /></span> : <WorldThumbnail genre={option} />}
               <span>{option === "Spooky Mystery / Friendly Ghosts" ? "Friendly Ghosts" : option}</span>
             </Option>)}
-          </div>}
+          </OptionGrid>}
 
           {step === "colors" && <>
             <ColorChoices selected={colors} onSelect={setColors} preview />

@@ -1,6 +1,5 @@
-import { Check } from "lucide-react";
 import { applyColorScheme, COLOR_SCHEMES, type ColorSchemeId } from "../colorSchemes";
-import { playClick } from "../lib/sounds";
+import { SetupOption } from "./SetupOption";
 
 export function ColorChoices({ selected, onSelect, preview = false }: {
   selected: ColorSchemeId;
@@ -8,29 +7,19 @@ export function ColorChoices({ selected, onSelect, preview = false }: {
   preview?: boolean;
 }) {
   return (
-    <div className="color-choices">
+    <div className="color-choices" role="radiogroup"
+      aria-labelledby={preview ? "setup-title" : undefined} aria-label={preview ? undefined : "Color Scheme"}>
       {COLOR_SCHEMES.map(({ id, colors, name, description }) => (
-        <button key={id}
-          className="mq-focus pick-option color-option"
-          onClick={() => {
-            playClick();
-            onSelect(id);
-            applyColorScheme(id);
-          }}
-          aria-pressed={selected === id}
-          aria-description={description}
-          onFocus={() => preview && applyColorScheme(id)}
-          onBlur={() => preview && applyColorScheme(selected)}
-          onMouseEnter={() => preview && applyColorScheme(id)}
-          onMouseLeave={() => preview && applyColorScheme(selected)}
-          data-testid={`button-${preview ? "color-scheme" : "settings-color"}-${id}`}>
+        <SetupOption key={id} group="color-scheme" id={`${preview ? "color-scheme" : "settings-color"}-${id}`}
+          selected={selected === id} description={description}
+          onPick={() => { onSelect(id); applyColorScheme(id); }}
+          onPreview={preview ? active => applyColorScheme(active ? id : selected) : undefined}>
           <span className="swatches" aria-hidden="true">
             {[colors.background, colors.surfaceStrong, colors.primary, colors.secondary, colors.heading].map((color, i) =>
               <span key={i} style={{ backgroundColor: color }} />)}
           </span>
           <span>{name}</span>
-          {selected === id && <Check className="pick-check" aria-hidden="true" />}
-        </button>
+        </SetupOption>
       ))}
     </div>
   );

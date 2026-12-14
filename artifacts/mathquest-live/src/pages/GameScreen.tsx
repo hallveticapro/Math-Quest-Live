@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, DoorOpen, Lightbulb,
+  ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, Lightbulb,
   Sparkles, X,
 } from "lucide-react";
 import type { GameState } from "../types";
@@ -8,12 +8,13 @@ import type { MathProblem } from "../mathEngine";
 import { playClick, playCorrect } from "../lib/sounds";
 import { sceneArt } from "../sceneArt";
 import { SceneImage } from "../components/SceneImage";
+import { ExitQuest } from "../components/ExitQuest";
 import { ReadAloud } from "../components/ReadAloud";
 import { HeroPortrait } from "../components/QuestArt";
 import { mathNarration, speakMath } from "../lib/mathNarration";
 import { MathVisualHint } from "../components/MathVisualHint";
 import { MathInlineText, MathRichDisplay } from "../components/MathRichDisplay";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../components/ui/dialog";
 import { getQuestLengthByTurns } from "../questLengths";
 import { resetScrollForTransition } from "../lib/scroll";
 import { getDifficultyBand } from "../math/floridaBestMath";
@@ -108,28 +109,6 @@ function LoadingPage({ kind, onUseBook }: { kind: LoadingKind; onUseBook: () => 
       </div>}
     </section>
   );
-}
-
-function ExitQuest({ onExit }: { onExit: () => void }) {
-  return <Dialog>
-    <DialogTrigger asChild>
-      <button className="mq-focus quiet-action exit-quest" data-testid="button-exit-quest" onClick={playClick} aria-label="Exit Quest">
-        <DoorOpen aria-hidden="true" /><span>Exit</span>
-      </button>
-    </DialogTrigger>
-    <DialogContent className="exit-dialog">
-      <DialogHeader>
-        <DialogTitle>Leave this quest?</DialogTitle>
-        <DialogDescription>Your progress will be lost when you return to the title screen.</DialogDescription>
-      </DialogHeader>
-      <div className="exit-actions">
-        <DialogClose asChild>
-          <button className="mq-focus quiet-action" data-testid="button-exit-cancel" onClick={playClick}>Keep playing</button>
-        </DialogClose>
-        <button className="mq-focus quiet-action confirm-exit" data-testid="button-exit-confirm" onClick={onExit}>Exit Quest</button>
-      </div>
-    </DialogContent>
-  </Dialog>;
 }
 
 function QuestHeader({ state, topControls, onExitToTitle }: Pick<GameScreenProps, "state" | "topControls" | "onExitToTitle">) {
