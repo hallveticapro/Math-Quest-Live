@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Square, Volume2 } from "lucide-react";
-import { backgroundMusicManager } from "../lib/musicManager";
-import { playClick } from "../lib/sounds";
+import { playClick, setReadingAloud } from "../lib/sounds";
 
 const PREFERRED_READ_ALOUD_VOICE_TERMS = [
   "aria",
@@ -70,7 +69,7 @@ export function ReadAloud({ text, label = "Read Story" }: { text: string; label?
   const finish = useCallback((failed: boolean) => {
     active.current = null;
     stopCurrentReader = undefined;
-    backgroundMusicManager.setSpeechMuted(false);
+    setReadingAloud(false);
     setReading(false);
     setError(failed);
   }, []);
@@ -112,7 +111,7 @@ export function ReadAloud({ text, label = "Read Story" }: { text: string; label?
       stopCurrentReader = stop;
       active.current = utterance;
       setReading(true);
-      backgroundMusicManager.setSpeechMuted(true);
+      setReadingAloud(true);
       window.speechSynthesis.speak(utterance);
     } catch {
       finish(true);

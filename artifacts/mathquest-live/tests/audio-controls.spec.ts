@@ -77,3 +77,37 @@ test("a school device blocking audio construction still lets students begin", as
   expect(errors).toEqual([]);
   await expect(page.getByTestId("button-setup-next")).toBeVisible({ timeout: 2500 });
 });
+
+test("narration lowers effects and restores the latest level when reading stops", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class {} });
+    Object.defineProperty(window, "speechSynthesis", { value: {
+      getVoices: () => [], speak() {}, cancel() {},
+    } });
+    AudioNode.prototype.connect = new Proxy(AudioNode.prototype.connect, {
+      apply(connect, node, args) {
+        if (node instanceof GainNode && args[0] === node.context.destination) {
+          Object.defineProperty(window, "effectsLevel", { get: () => node.gain.value });
+        }
+        return Reflect.apply(connect, node, args);
+      },
+    });
+  });
+  const level = () => page.evaluate(() => Reflect.get(window, "effectsLevel") as number);
+  await page.goto("/");
+  await page.getByTestId("button-quick-start").click();
+  await page.getByTestId("button-randomize-hero-begin").click();
+  const read = page.getByRole("button", { name: "Read Story" });
+  await expect(read).toBeVisible();
+  await expect.poll(level).toBeCloseTo(0.65, 2);
+  await read.click();
+  await expect.poll(level, { timeout: 1600 }).toBeLessThan(0.15);
+  await page.getByTestId("button-quest-settings").click();
+  const slider = page.getByRole("slider", { name: "Sound effects volume" });
+  await slider.press("ArrowLeft");
+  await expect(slider).toHaveValue("60");
+  await page.keyboard.press("Escape");
+  await expect.poll(level).toBeLessThan(0.15);
+  await page.getByRole("button", { name: "Stop Reading" }).click();
+  await expect.poll(level).toBeCloseTo(0.6, 2);
+});

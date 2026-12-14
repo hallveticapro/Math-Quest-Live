@@ -12,13 +12,25 @@ let instrument: Instrument | undefined;
 let enabled = true;
 let volume = DEFAULT_EFFECTS_VOLUME;
 let lastClick = -Infinity;
+let readingAloud = false;
+
+function effectsLevel() {
+  if (!enabled) return 0;
+  return readingAloud ? volume * 0.18 : volume;
+}
+
+export function setReadingAloud(reading: boolean) {
+  readingAloud = reading;
+  backgroundMusicManager.setSpeechMuted(reading);
+  setLevel();
+}
 
 function setLevel() {
   if (!instrument) return;
   const { context, master } = instrument;
   const now = context.currentTime;
   master.gain.cancelScheduledValues(now);
-  master.gain.setTargetAtTime(enabled ? volume : 0, now, 0.008);
+  master.gain.setTargetAtTime(effectsLevel(), now, 0.008);
 }
 
 export function setSoundEffectsEnabled(value: boolean) {
@@ -35,7 +47,7 @@ export function setSoundEffectsVolume(value: number) {
 function createInstrument(): Instrument {
   const context = new AudioContext();
   const master = context.createGain();
-  master.gain.value = volume;
+  master.gain.value = effectsLevel();
   master.connect(context.destination);
   const paper = context.createBuffer(1, Math.ceil(context.sampleRate * 0.32), context.sampleRate);
   const samples = paper.getChannelData(0);
