@@ -7,9 +7,12 @@
  */
 import type { StoryChoice } from "./storyChoice";
 import type { StoryImage } from "./storyImage";
+import type { StoryTurnResponseBookOpening } from "./storyTurnResponseBookOpening";
 
 export interface StoryTurnResponse {
   episodeId?: string;
+  /** Authored details for continuing the same adventure if the connection drops after the opening. */
+  bookOpening?: StoryTurnResponseBookOpening;
   sceneTitle: string;
   storyText: string;
   choices: StoryChoice[];

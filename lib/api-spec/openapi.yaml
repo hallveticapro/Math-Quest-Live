@@ -300,6 +300,23 @@ components:
       properties:
         episodeId:
           type: string
+        bookOpening:
+          type: object
+          description: Authored details for continuing the same adventure if the connection drops after the opening.
+          properties:
+            setting:
+              type: string
+            objective:
+              type: string
+            helpers:
+              type: string
+            detail:
+              type: string
+          required:
+            - setting
+            - objective
+            - helpers
+            - detail
         sceneTitle:
           type: string
         storyText:

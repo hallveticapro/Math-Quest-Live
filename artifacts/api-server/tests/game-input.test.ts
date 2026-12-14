@@ -151,6 +151,7 @@ test("the model supplies story copy only, including inside each action", async (
     const extraFields = {
       internalNotes: "UNPUBLISHED_MODEL_FIELD",
       episodeId: "episode_from_model",
+      bookOpening: { helpers: "UNPUBLISHED_MODEL_FIELD" },
       image: { status: "ready", url: "https://example.invalid/not-game-art" },
     };
     const choices = scene.choices.map(choice => ({ ...choice, ...extraFields }));
@@ -159,6 +160,9 @@ test("the model supplies story copy only, including inside each action", async (
     if (route === "start") {
       assert.match(result.episodeId, /^episode_[0-9a-f-]{36}$/);
       delete result.episodeId;
+      assert.deepEqual(Object.keys(result.bookOpening).sort(), ["detail", "helpers", "objective", "setting"]);
+      assert.ok(!JSON.stringify(result.bookOpening).includes("UNPUBLISHED_MODEL_FIELD"));
+      delete result.bookOpening;
     }
     assert.deepEqual(result, expected, route);
   }

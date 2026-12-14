@@ -77,8 +77,20 @@ export interface FailedStoryImage {
 
 export type StoryImage = ReadyStoryImage | PendingStoryImage | FailedStoryImage;
 
+/**
+ * Authored details for continuing the same adventure if the connection drops after the opening.
+ */
+export type StoryTurnResponseBookOpening = {
+  setting: string;
+  objective: string;
+  helpers: string;
+  detail: string;
+};
+
 export interface StoryTurnResponse {
   episodeId?: string;
+  /** Authored details for continuing the same adventure if the connection drops after the opening. */
+  bookOpening?: StoryTurnResponseBookOpening;
   sceneTitle: string;
   storyText: string;
   choices: StoryChoice[];

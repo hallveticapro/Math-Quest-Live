@@ -33,6 +33,17 @@ export const StartGameBody = zod.object({
 
 export const StartGameResponse = zod.object({
   episodeId: zod.string().optional(),
+  bookOpening: zod
+    .object({
+      setting: zod.string(),
+      objective: zod.string(),
+      helpers: zod.string(),
+      detail: zod.string(),
+    })
+    .optional()
+    .describe(
+      "Authored details for continuing the same adventure if the connection drops after the opening.",
+    ),
   sceneTitle: zod.string(),
   storyText: zod.string(),
   choices: zod.array(
@@ -97,6 +108,17 @@ export const TakeTurnBody = zod.object({
 
 export const TakeTurnResponse = zod.object({
   episodeId: zod.string().optional(),
+  bookOpening: zod
+    .object({
+      setting: zod.string(),
+      objective: zod.string(),
+      helpers: zod.string(),
+      detail: zod.string(),
+    })
+    .optional()
+    .describe(
+      "Authored details for continuing the same adventure if the connection drops after the opening.",
+    ),
   sceneTitle: zod.string(),
   storyText: zod.string(),
   choices: zod.array(
@@ -189,6 +211,17 @@ export const ResolvePreparedGameStepResponse = zod.union([
     turn: zod.int(),
     data: zod.object({
       episodeId: zod.string().optional(),
+      bookOpening: zod
+        .object({
+          setting: zod.string(),
+          objective: zod.string(),
+          helpers: zod.string(),
+          detail: zod.string(),
+        })
+        .optional()
+        .describe(
+          "Authored details for continuing the same adventure if the connection drops after the opening.",
+        ),
       sceneTitle: zod.string(),
       storyText: zod.string(),
       choices: zod.array(

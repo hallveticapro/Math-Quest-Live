@@ -76,6 +76,8 @@ test("failed starts retain one usable episode each without exhausting capacity e
     assert.match(body.episodeId, /^episode_/);
     ids.add(body.episodeId);
     const plan = store.resolveEpisodePlan(common, body.episodeId);
+    const { setting, objective, helpers, detail } = plan.opening;
+    assert.deepEqual(body.bookOpening, { setting, objective, helpers, detail });
     assert.ok(body.storyText.includes(plan.opening.setting));
     assert.equal(body.choices.length, 3);
   }

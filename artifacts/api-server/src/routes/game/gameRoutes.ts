@@ -242,9 +242,11 @@ router.post("/start", async (req, res) => {
     return;
   }
 
+  const { setting, objective, helpers, detail } = episodePlan.opening;
+  const bookOpening = { setting, objective, helpers, detail };
   const fallbackScene = buildGenreFallbackScene(episodePlan, { turn: 1, maxTurns: parsed.data.maxTurns, heroName: parsed.data.hero.name });
   if (!openai) {
-    res.json({ ...fallbackScene, episodeId });
+    res.json({ ...fallbackScene, episodeId, bookOpening });
     return;
   }
 
@@ -255,7 +257,7 @@ router.post("/start", async (req, res) => {
 
     if (!turnData) {
       req.log.warn("AI output failed safety check, using fallback");
-      res.json({ ...fallbackScene, episodeId });
+      res.json({ ...fallbackScene, episodeId, bookOpening });
       return;
     }
 
@@ -273,10 +275,10 @@ router.post("/start", async (req, res) => {
       isIntro: true,
     });
 
-    res.json(withOptionalImage({ ...turnData, episodeId }, image));
+    res.json(withOptionalImage({ ...turnData, episodeId, bookOpening }, image));
   } catch (err) {
     req.log.error(providerFailure(err), "Failed to generate start scene");
-    res.json({ ...fallbackScene, episodeId });
+    res.json({ ...fallbackScene, episodeId, bookOpening });
   }
 });
 
