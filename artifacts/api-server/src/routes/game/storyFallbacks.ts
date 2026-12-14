@@ -133,7 +133,6 @@ type StoryContext = {
   setting: string;
   objective: string;
   helper: string;
-  detail: string;
   world: WorldDetails;
 };
 
@@ -141,88 +140,169 @@ type StoryBeat = {
   title: string;
   text: (context: StoryContext) => string;
   choices: (context: StoryContext) => [string, string, string];
+  outcomes: (context: StoryContext) => [string, string, string];
 };
 
 const BEATS: StoryBeat[] = [
   {
     title: "The Map Needs a Hero",
-    text: ({ hero, objective, helper, detail, world: w }) => `${hero} arrives to find ${w.tool} spread open beside ${w.marker}. The ${helper} taps a blank space on the page. Their mission is to ${objective}.\n\nNearby, ${detail}. The guide has marked a route toward ${w.destination}, but the first mark is hidden under a folded corner. Where should ${hero} begin?`,
-    choices: ({ helper }) => ["Unfold the corner of the map", `Ask the ${helper} about the first mark`, "Examine the marker beside the map"],
+    text: ({ hero, setting, objective, helper, world: w }) => `${hero} arrives at ${setting}. "Let's ${objective}," says the ${helper}, opening ${w.tool}.\n\n${capitalize(w.marker)} marks a folded corner. What will ${hero} check first?`,
+    choices: () => ["Lift the folded corner", "Ask the guide", "Inspect the marker"],
+    outcomes: ({ hero, helper }) => [
+      `Under the folded corner, ${hero} finds the first trail mark.`,
+      `The ${helper} shows ${hero} the first trail mark.`,
+      `${hero} spots a trail mark shaped just like the marker.`,
+    ],
   },
   {
     title: "A Mark in the Margin",
-    text: ({ hero, helper, world: w }) => `A tiny drawing appears in the margin of ${w.tool}. It matches ${w.marker} exactly. ${hero} turns the page and finds a trail of matching marks leading toward ${w.crossing}.\n\nThe ${helper} has a pencil ready. One mark is partly covered, and a small side path curves around it. How will ${hero} check the route?`,
-    choices: () => ["Copy the mark into the margin", "Uncover the partly hidden mark", "Inspect the small side path"],
+    text: ({ hero, world: w }) => `A drawing in ${w.tool} points toward ${w.crossing}. One trail mark is partly covered. A narrow side path curls around it.\n\nHow should ${hero} check the way?`,
+    choices: () => ["Copy the drawing", "Uncover the mark", "Explore the side path"],
+    outcomes: ({ hero }) => [
+      `${hero}'s copy makes the trail much easier to follow.`,
+      `The uncovered mark points ${hero} toward a rest stop.`,
+      `${hero}'s side path leads to a useful rest stop.`,
+    ],
   },
   {
     title: "The Helpful Detour",
-    text: ({ hero, helper, world: w }) => `The trail bends to a little rest stop. The ${helper} is trying to fold a large route sketch that keeps springing open. ${hero} notices the same symbol as ${w.marker} on its back.\n\nThe sketch shows a shortcut to ${w.crossing}. Its corners need holding down, and a pencil lies just out of reach. What will ${hero} help with first?`,
-    choices: () => ["Hold the sketch flat", "Pass over the pencil", "Compare the shortcut with the map"],
+    text: ({ hero, helper, world: w }) => `At a rest stop, the ${helper} unrolls a springy route sketch. It shows a shortcut to ${w.crossing}, but its corners keep curling up.\n\nA pencil is just out of reach. How will ${hero} help?`,
+    choices: () => ["Hold the sketch flat", "Pass the pencil", "Check the shortcut"],
+    outcomes: ({ hero, helper }) => [
+      `${hero} holds the sketch flat, revealing a useful shortcut.`,
+      `With ${hero}'s pencil, the ${helper} marks a useful shortcut.`,
+      `${hero} checks the shortcut and finds a matching trail sign.`,
+    ],
   },
   {
     title: "Something Does Not Match",
-    text: ({ hero, world: w }) => `${hero} reaches a sign pointing both ways. One arrow has the shape of ${w.marker}; the other has its shape upside down. The route sketch shows a tiny notch beside the correct trail.\n\nA patch of dust covers the bottom of the sign. Two sets of marks continue beyond it. How can ${hero} find the notch?`,
-    choices: () => ["Brush dust from the sign", "Turn the route sketch around", "Follow the marks a little farther"],
+    text: ({ hero, world: w }) => `A dusty sign points both ways. Both arrows look like ${w.marker}, but one is upside down. A notch on the route sketch could settle the question.\n\nWhat should ${hero} compare?`,
+    choices: () => ["Brush off the sign", "Turn the sketch", "Inspect the trail marks"],
+    outcomes: ({ hero }) => [
+      `${hero} brushes away the dust and uncovers the matching notch.`,
+      `${hero} turns the sketch until its notch matches the sign.`,
+      `The trail marks lead ${hero} to the sign's matching notch.`,
+    ],
   },
   {
     title: "The Crossing Keeps a Secret",
-    text: ({ hero, helper, world: w }) => `At ${w.crossing}, ${hero} discovers a little box built into a post. Inside is a rolled sketch of ${w.destination}. A corner has torn off, leaving a gap in the route.\n\nThe ${helper} finds a matching scrap caught beside the post. A ribbon and a flat stone could hold the pieces together. Which idea should ${hero} try?`,
-    choices: () => ["Fit the torn scrap to the sketch", "Tie the sketch together with the ribbon", "Use the flat stone to hold the pieces"],
+    text: ({ hero, helper, world: w }) => `Beside ${w.crossing}, ${hero} finds a torn sketch of ${w.destination}. The ${helper} retrieves its missing corner.\n\nA ribbon and a flat stone lie nearby. How should they join the pieces?`,
+    choices: () => ["Match the torn edges", "Tie the ribbon", "Hold them with the stone"],
+    outcomes: ({ hero }) => [
+      `${hero} matches the torn edges, revealing the route ahead.`,
+      `${hero}'s ribbon keeps the sketch together for the journey.`,
+      `Under ${hero}'s stone, the sketch lies flat and clear.`,
+    ],
   },
   {
     title: "A Pocket Full of Clues",
-    text: ({ hero, helper, world: w }) => `The repaired sketch reveals a pocket behind its cover. ${hero} finds a little model of ${w.marker} inside. It fits a space in ${w.tool}, turning the next page into a clear picture.\n\nThe ${helper} points out three useful details in that picture. There is a doorway, a trail marker, and a meeting spot. Which detail deserves a closer look?`,
-    choices: () => ["Study the doorway in the picture", "Trace the trail marker", "Circle the meeting spot"],
+    text: ({ hero, world: w }) => `${hero} discovers a pocket inside ${w.tool}. A small picture shows a doorway, a trail marker, and a meeting spot near ${w.destination}.\n\nWhich detail is worth copying?`,
+    choices: () => ["Sketch the doorway", "Trace the trail marker", "Circle the meeting spot"],
+    outcomes: ({ hero }) => [
+      `${hero}'s doorway sketch gives the team a landmark to recognize.`,
+      `${hero}'s tracing keeps the trail marker clear in everyone's mind.`,
+      `${hero}'s circle gives the team a place to meet again.`,
+    ],
   },
   {
     title: "The Route Turns Around",
-    text: ({ hero, world: w }) => `A breeze flips the route picture upside down. For a moment, ${hero} thinks the trail has vanished. Then ${hero} spots ${w.marker} near the opposite corner. The whole picture has turned, but the route is still there.\n\nA ribbon can hold the page, a stone can anchor the corner, and the marks can be traced onto a fresh sheet. What is the best next step?`,
-    choices: () => ["Anchor the page with the stone", "Fasten the ribbon around the cover", "Trace the route onto a fresh sheet"],
+    text: ({ hero }) => `A breeze catches the route sketch. ${hero} catches it, but the page is now upside down! The trail is still there.\n\nA ribbon, a stone, and a fresh sheet could help. What should ${hero} use?`,
+    choices: () => ["Anchor it with the stone", "Fasten the ribbon", "Copy the route"],
+    outcomes: ({ hero }) => [
+      `${hero} anchors the sketch, keeping its route in view.`,
+      `${hero} fastens the ribbon so the sketch cannot blow away.`,
+      `${hero} copies the route onto a fresh, easy-to-carry sheet.`,
+    ],
   },
   {
     title: "A Friend Has the Other Half",
-    text: ({ hero, helper, world: w }) => `Beyond the crossing, the ${helper} waves a familiar scrap. It is the other half of the route picture. ${hero} lines up the edges, and a path to ${w.destination} stretches across both pages.\n\nThe helper has marked a meeting spot with a flag. Another mark is hidden beneath the fold. How should ${hero} join the discoveries?`,
-    choices: () => ["Line up the two edges", "Unfold the hidden mark", "Ask about the meeting flag"],
+    text: ({ hero, helper, world: w }) => `The ${helper} brings another route sketch. It overlaps ${hero}'s map and reaches all the way to ${w.destination}.\n\nA flag marks a meeting spot. One corner is folded. Where do the two drawings join?`,
+    choices: () => ["Line up the edges", "Lift the folded corner", "Ask about the flag"],
+    outcomes: ({ hero }) => [
+      `${hero} lines up the edges, joining the two routes.`,
+      `Beneath the fold, ${hero} finds where the routes join.`,
+      `The guide shows ${hero} how the flags join the routes.`,
+    ],
   },
   {
     title: "The Unexpected Loop",
-    text: ({ hero, world: w }) => `The joined route leads back to a familiar marker. ${hero} has walked in a loop! A closer look reveals two similar lines on the sketch. One returns to the crossing; the other heads toward ${w.destination}.\n\nA dotted arrow, a folded flap, and a note in the margin may explain the difference. Which one should ${hero} check?`,
-    choices: () => ["Follow the dotted arrow on the sketch", "Lift the folded flap", "Read the note in the margin"],
+    text: ({ hero, world: w }) => `The trail circles back to a familiar sign. ${hero} laughs. "We've been here!" A dotted arrow on the sketch leads toward ${w.destination} instead.\n\nA flap covers its end. How should ${hero} check it?`,
+    choices: () => ["Trace the dotted arrow", "Lift the flap", "Compare the arrow with the sign"],
+    outcomes: ({ hero }) => [
+      `${hero} traces the dotted arrow and finds the way out.`,
+      `${hero} lifts the flap, uncovering a path beyond the loop.`,
+      `${hero} compares the arrow and sign, spotting the way forward.`,
+    ],
   },
   {
     title: "The Clever Connection",
-    text: ({ hero, helper, world: w }) => `${hero} places ${w.marker} over the dotted arrow. It fits! The arrow connects the first map to the newest sketch, making one complete route. The ${helper} gives a delighted nod.\n\nOnly the last section remains blank. The earlier sketch, the marker, and the helper's memory could fill it in. How should ${hero} finish the route?`,
-    choices: () => ["Compare the first and newest sketches", "Trace around the marker", "Ask the helper to recall the last section"],
+    text: ({ hero, helper, world: w }) => `A dotted arrow on the route sketch matches ${w.marker}. ${hero} places them side by side. The ${helper} remembers a landmark beyond the arrow.\n\nHow can they add that missing stretch?`,
+    choices: () => ["Compare the map and sketch", "Trace the marker", "Ask about the landmark"],
+    outcomes: ({ hero }) => [
+      `${hero} connects the two drawings to complete the route.`,
+      `${hero}'s tracing shows exactly where the route should turn.`,
+      `The guide describes the landmark while ${hero} adds it.`,
+    ],
   },
   {
     title: "Every Helper Has a Part",
-    text: ({ hero, helper, world: w }) => `The complete route is ready, but it needs carrying carefully. ${hero} gathers the loose sketches, the ribbon, and ${w.marker}. The ${helper} offers to carry one piece while they head toward ${w.destination}.\n\nOne sketch needs rolling, another needs fastening, and the marker needs a pocket. What will ${hero} take care of?`,
-    choices: () => ["Roll the large sketch for the journey", "Fasten the smaller pages with ribbon", "Put the marker in a secure pocket"],
+    text: ({ hero, helper, world: w }) => `The route to ${w.destination} is clear. Now the sketches, ribbon, and marker need carrying. The ${helper} holds out a bag.\n\nWhich job will ${hero} take?`,
+    choices: () => ["Roll the sketches", "Tie the pages together", "Pack the marker"],
+    outcomes: ({ hero }) => [
+      `${hero} rolls the sketches so their edges stay neat.`,
+      `${hero} ties the pages together, keeping the route in order.`,
+      `${hero} tucks the marker into the guide's bag.`,
+    ],
   },
   {
     title: "The Last Bend",
-    text: ({ hero, helper, world: w }) => `${w.destination.charAt(0).toUpperCase() + w.destination.slice(1)} comes into view beyond the last bend. ${hero} recognizes its shape from the first sketch. The ${helper} finds a little stand waiting beside the entrance.\n\nThe stand has a place for the map, a clip for the ribbon, and a hollow shaped like ${w.marker}. What should ${hero} set down first?`,
-    choices: () => ["Lay the map on the stand", "Attach the ribbon to the clip", "Check the hollow for the marker"],
+    text: ({ hero, helper, world: w }) => `${capitalize(w.destination)} appears beyond the bend. ${hero} and the ${helper} hurry to a stand beside its entrance.\n\nThe stand has a map shelf, a ribbon clip, and a hollow for the marker. What goes first?`,
+    choices: () => ["Place the map", "Clip the ribbon", "Check the marker's hollow"],
+    outcomes: ({ hero }) => [
+      `${hero} places the map where the whole team can see it.`,
+      `${hero} clips the ribbon, keeping the final page open.`,
+      `${hero} checks the hollow and finds its matching outline.`,
+    ],
   },
   {
     title: "The Pieces Belong Together",
-    text: ({ hero, world: w }) => `${hero} arranges the discoveries on the stand. The outline of ${w.marker} matches a missing space on the map. The sketches show how to use it, but one page is still folded shut.\n\nA line on that page links the entrance to ${w.destination}. There is room to unfold it, turn it around, or compare it with the marker. Which idea will ${hero} follow?`,
-    choices: () => ["Unfold the last page on the stand", "Turn the page toward the entrance", "Compare the outline with the marker"],
+    text: ({ hero, world: w }) => `At the entrance stand, ${hero} finds an outline matching ${w.marker}. A folded instruction page shows a line from the outline to ${w.destination}.\n\nHow should ${hero} read the page?`,
+    choices: () => ["Unfold the page", "Turn it toward the entrance", "Compare it with the marker"],
+    outcomes: ({ hero }) => [
+      `${hero} unfolds the page, revealing the final step.`,
+      `${hero} turns the page until its drawing matches the entrance.`,
+      `${hero} matches the page's outline with the marker.`,
+    ],
   },
   {
     title: "A Plan Worth Trying",
-    text: ({ hero, objective, helper, world: w }) => `The last page opens. ${hero} can see how the whole journey fits together. Each discovery has helped the team get ready to ${objective}.\n\nThe ${helper} checks the map while ${hero} places ${w.marker} beside the final outline. The map, the sketches, and the marker are all ready. How should the team check its plan?`,
-    choices: () => ["Check the route from beginning to end", "Ask the helper to compare the sketches", "Test the marker against the final outline"],
+    text: ({ hero, objective, helper, world: w }) => `The instructions show how ${hero} can ${objective}. The ${helper} lays the route sketch beside ${w.marker}.\n\nThey have reached ${w.destination}. What should they double-check before beginning?`,
+    choices: () => ["Check the route", "Compare the sketches", "Test the marker's fit"],
+    outcomes: ({ hero }) => [
+      `${hero} checks each turn and confirms the team is ready.`,
+      `${hero} compares the sketches and spots one tiny difference.`,
+      `${hero} tests the marker's fit and discovers a small notch.`,
+    ],
   },
   {
     title: "The Final Detail",
-    text: ({ hero, helper, world: w }) => `Everything fits except one small corner. ${hero} notices a detail copied from the very first page. That detail points to a notch in ${w.marker}. The ${helper} smiles as the last connection becomes clear.\n\nThe marker needs turning, the map needs steadying, and the final outline needs checking. Which task will ${hero} choose?`,
-    choices: () => ["Turn the marker toward the notch", "Steady the map for the helper", "Check the final outline once more"],
+    text: ({ hero, helper, world: w }) => `${hero} spots a notch in ${w.marker}. The entrance drawing has the same notch! The ${helper} steadies the map.\n\nOne careful turn will make them match. What will ${hero} do?`,
+    choices: () => ["Turn the marker", "Help steady the map", "Check the drawing"],
+    outcomes: ({ hero }) => [
+      `${hero} turns the marker until the notches line up.`,
+      `${hero} steadies the map while the guide lines up the notches.`,
+      `${hero} checks the drawing and shows the guide the matching notches.`,
+    ],
   },
   {
     title: "One Brave Step from Home",
-    text: ({ hero, objective, helper, world: w }) => `${hero} stands at ${w.destination} with every discovery in place. The team is ready to ${objective}. The ${helper} holds the map steady, waiting for the final signal.\n\nThe marker rests beside its notch. The ribbon marks the final page. All that remains is to put the plan into action together. How will ${hero} begin the final step?`,
-    choices: () => ["Set the marker into its matching notch", "Give the helper the signal to begin", "Follow the final page of the plan"],
+    text: ({ hero, objective, helper, world: w }) => `${hero} reaches ${w.destination}. Here is the chance to ${objective}. A matching notch waits for the marker, and the ${helper} holds the final instruction page.\n\nHow will ${hero} start the last step?`,
+    choices: () => ["Fit the marker", "Give the guide the signal", "Follow the final instruction"],
+    outcomes: ({ hero }) => [
+      `${hero} fits the marker into place.`,
+      `${hero} signals the guide to begin.`,
+      `${hero} follows the final instruction.`,
+    ],
   },
 ];
 
@@ -232,6 +312,10 @@ export type FallbackProgress = {
   heroName: string;
   chosenAction?: string;
 };
+
+function capitalize(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
 
 function beatAt(turn: number, maxTurns: number) {
   return BEATS[Math.round(((turn - 1) / (maxTurns - 1)) * (BEATS.length - 1))];
@@ -244,7 +328,6 @@ function storyContext(plan: EpisodePlan, heroName: string): StoryContext {
     setting: opening.setting,
     objective: opening.objective,
     helper: opening.helpers,
-    detail: opening.detail,
     world: WORLDS[opening.genre],
   };
 }
@@ -261,19 +344,13 @@ export function buildGenreFallbackScene(
     const previous = beatAt(progress.turn - 1, progress.maxTurns).choices(context);
     const action = previous.indexOf(progress.chosenAction);
     if (action !== -1) {
-      const choice = previous[action];
-      result = `${context.hero} chooses to ${choice.charAt(0).toLowerCase()}${choice.slice(1)}. ` + [
-        `${context.hero}'s careful work reveals a detail the team had missed. `,
-        `${context.hero} brings the team together, and a new idea takes shape. `,
-        `${context.hero} tries a different approach and finds a useful connection. `,
-      ][action];
+      result = beatAt(progress.turn - 1, progress.maxTurns).outcomes(context)[action] + "\n\n";
     }
   }
   const text = beat.text(context);
-  const opening = text.startsWith(context.hero) ? text : text.charAt(0).toLowerCase() + text.slice(1);
   return {
     sceneTitle: beat.title,
-    storyText: `${result}In ${context.setting}, ${opening}`,
+    storyText: result + text,
     choices: beat.choices(context).map((label, index) => ({ id: ["A", "B", "C"][index], label })),
     storySummary: `${context.hero} is working to ${context.objective} in ${context.setting}. The expedition has reached ${beat.title.toLowerCase()}.`,
     safetyRating: "kid_safe",
@@ -285,7 +362,7 @@ export function buildGenreFallbackEnding(plan?: EpisodePlan, heroName = "The her
   const { setting, objective, helper, world } = storyContext(plan, heroName);
   return {
     endingTitle: "A Place on the Map",
-    endingText: `At ${world.destination}, ${heroName} puts the final discovery into place. The ${helper} gives the signal. Together, they complete their mission to ${objective} in ${setting}.\n\n${world.celebration} The expedition map now carries every turn of the journey, including the detour that led to a new friend.\n\nThe ${helper} ties a ribbon around ${heroName}'s map. "You kept looking, and you let us help," the guide says. ${heroName} takes one last look at the finished work. The next blank page can wait. Today, there is a journey to celebrate.`,
+    endingText: `${heroName} fits the marker into place. The ${helper} follows the final instruction. Together, they ${objective} in ${setting}.\n\n${world.celebration} The guide ties a ribbon around ${heroName}'s map. "We did it together!"\n\nThe next blank page can wait. Today belongs to everyone who helped.`,
     badge: world.badge,
     safetyRating: "kid_safe",
   };

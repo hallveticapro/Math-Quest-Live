@@ -52,7 +52,8 @@ test("every genre has distinct, safe chapters through all supported quest length
       for (let turn = 1; turn <= maxTurns; turn += 1) {
         const scene = buildGenreFallbackScene(plan, { turn, maxTurns, heroName: "Astra" });
         assert.equal(checkStoryTurnSafety(scene), true, `${adventureSeed} ${turn}`);
-        assert.ok(scene.storyText.includes(plan.opening.setting));
+        if (turn === 1) assert.ok(scene.storyText.includes(plan.opening.setting));
+        assert.ok(scene.storySummary.includes(plan.opening.setting));
         assert.ok(scene.storyText.includes("Astra"));
         assert.ok(scene.storyText.includes("\n\n"));
         assert.ok(scene.storyText.endsWith("?"));
@@ -90,6 +91,31 @@ test("every controlled setting, objective, helper and detail stays within the st
       }
     }
   }
+});
+
+test("each selected action has a distinct concise consequence at every quest length", () => {
+  const counts: number[] = [];
+  for (const adventureSeed of QUEST_GENRES) {
+    for (const maxTurns of [8, 12, 16]) {
+      const plan = createEpisodePlan({ ...common, adventureSeed, maxTurns });
+      for (let turn = 1; turn < maxTurns; turn += 1) {
+        const scene = buildGenreFallbackScene(plan, { turn, maxTurns, heroName: "Astra" });
+        const next = scene.choices.map(choice => buildGenreFallbackScene(plan, {
+          turn: turn + 1, maxTurns, heroName: "Astra", chosenAction: choice.label,
+        }));
+        const consequences = next.map(chapter => chapter.storyText.split("\n\n")[0]);
+        assert.equal(new Set(consequences).size, 3, `${adventureSeed} ${turn}`);
+        for (const chapter of next) {
+          const count = chapter.storyText.trim().split(/\s+/).length;
+          assert.ok(count <= 75, `${adventureSeed} ${turn}: ${count} words`);
+          assert.equal(chapter.storyText.startsWith("In "), false);
+          assert.equal(chapter.storyText.includes("chooses to"), false);
+          counts.push(count);
+        }
+      }
+    }
+  }
+  assert.ok(counts.reduce((sum, count) => sum + count, 0) / counts.length < 55);
 });
 
 test("only an authored previous choice influences the next fallback chapter", () => {
