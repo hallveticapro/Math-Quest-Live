@@ -18,6 +18,12 @@ function readTrustProxy(value: string | undefined): boolean | number | string {
 }
 
 app.set("trust proxy", readTrustProxy(process.env.TRUST_PROXY));
+app.disable("x-powered-by");
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  next();
+});
 
 app.use(
   pinoHttp({
@@ -60,16 +66,45 @@ app.use(
 app.use("/api", router);
 
 if (process.env.NODE_ENV === "production") {
-  const staticDir = process.env.STATIC_DIR ?? path.resolve(process.cwd(), "public");
+  const staticDir = path.resolve(process.env.STATIC_DIR ?? "public");
   const indexPath = path.join(staticDir, "index.html");
 
   if (fs.existsSync(indexPath)) {
-    app.use(express.static(staticDir, { index: false }));
+    app.use(
+      express.static(staticDir, {
+        index: false,
+        setHeaders(res, filePath) {
+          const relativePath = path.relative(staticDir, filePath);
+          const fingerprinted =
+            relativePath.startsWith(`assets${path.sep}`) &&
+            /-[A-Za-z0-9_-]{8,}\.[^.]+$/.test(filePath);
+          res.setHeader(
+            "Cache-Control",
+            fingerprinted ? "public, max-age=31536000, immutable" : "no-cache",
+          );
+        },
+      }),
+    );
 
-    app.get(/^(?!\/api(?:\/|$)).*/, (_req, res, next) => {
-      res.sendFile(indexPath, (err) => {
-        if (err) next(err);
-      });
+    app.get(/^(?!\/api(?:\/|$)).*/, (req, res, next) => {
+      let requestPath: string;
+      try {
+        requestPath = decodeURIComponent(req.path);
+      } catch {
+        return next();
+      }
+      if (requestPath.split("/").some((segment) => segment.startsWith(".")))
+        return next();
+      res.sendFile(
+        "index.html",
+        {
+          root: staticDir,
+          headers: { "Cache-Control": "no-cache" },
+        },
+        (err) => {
+          if (err) next(err);
+        },
+      );
     });
   } else {
     logger.warn({ staticDir }, "Production static frontend not found");
