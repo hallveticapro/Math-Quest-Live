@@ -642,7 +642,7 @@ Skipped pending stronger verification before implementation:
 - `MA.5.AR.2.2` appears in both Hard and Extreme expression generators. Extreme stays within Grade 5-style numerical expressions.
 - Hero keeps whole-number addition and subtraction as supporting practice. The `g4_multi_digit_add_subtract` skill flags its `MA.4.NSO.2.7` association as a possible mismatch because the reference specifies decimals to the hundredths. Only `g4_decimal_operations` directly practices that wording. Review the supporting skill before formal standards reporting.
 - Extreme now uses first-quadrant coordinate-value interpretation under `MA.5.GR.4.2` after manual review.
-- Recovery problems use easier difficulty bands through `generateUniqueRecoveryProblem`. This means a Hard recovery problem can use Medium metadata and an Extreme recovery problem can use Hard metadata. That is intentional for support, but teacher-facing reporting should explain recovery metadata if it is ever displayed.
+- Recovery problems use the supporting difficulty band selected by `QuestPractice.recovery`. Completing a cycle refreshes only that band’s skills. This means a Hard recovery problem can use Medium metadata and an Extreme recovery problem can use Hard metadata. That is intentional for support, but teacher-facing reporting should explain recovery metadata if it is ever displayed.
 - README currently includes one sample benchmark description for `MA.3.AR.1.2`; keep public wording conservative and avoid claiming exhaustive coverage.
 - Student-facing UI currently shows challenge-level descriptions and summaries, not individual benchmark codes. This keeps the student experience clean.
 

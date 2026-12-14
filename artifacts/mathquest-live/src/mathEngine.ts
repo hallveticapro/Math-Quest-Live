@@ -171,16 +171,19 @@ export function generateUniqueMathProblem(
   return lastProblem ?? generateMathProblem(difficulty);
 }
 
+const supportBand: Record<DifficultyKey, DifficultyKey> = {
+  extreme: "hard",
+  hard: "medium",
+  medium: "easy",
+  easy: "easy",
+};
+
+function recoveryDifficulty(difficulty: string) {
+  return FL_BEST_MATH_BANDS[supportBand[normalizeDifficulty(difficulty)]].label;
+}
+
 export function generateRecoveryProblem(difficulty: string): MathProblem {
-  const diffMap: Record<DifficultyKey, DifficultyKey> = {
-    extreme: "hard",
-    hard: "medium",
-    medium: "easy",
-    easy: "easy",
-  };
-  return generateMathProblem(
-    FL_BEST_MATH_BANDS[diffMap[normalizeDifficulty(difficulty)]].label,
-  );
+  return generateMathProblem(recoveryDifficulty(difficulty));
 }
 
 export function generateUniqueRecoveryProblem(
@@ -190,16 +193,8 @@ export function generateUniqueRecoveryProblem(
   maxRetries = DEFAULT_UNIQUE_RETRY_COUNT,
   recentDomains: readonly string[] = [],
 ): MathProblem {
-  const diffMap: Record<DifficultyKey, DifficultyKey> = {
-    extreme: "hard",
-    hard: "medium",
-    medium: "easy",
-    easy: "easy",
-  };
-  const recoveryDifficulty =
-    FL_BEST_MATH_BANDS[diffMap[normalizeDifficulty(difficulty)]].label;
   return generateUniqueMathProblem(
-    recoveryDifficulty,
+    recoveryDifficulty(difficulty),
     usedSignatures,
     usedVarietyGroupsOrMaxRetries,
     maxRetries,
@@ -207,3 +202,30 @@ export function generateUniqueRecoveryProblem(
   );
 }
 
+export class QuestPractice {
+  private signatures = new Set<string>();
+  private groups = new Set<string>();
+  private recentDomains: string[] = [];
+
+  next(difficulty: string): MathProblem {
+    const eligible = getEligibleVarietyGroups(difficulty);
+    if (eligible.every(group => this.groups.has(group))) {
+      for (const group of eligible) this.groups.delete(group);
+    }
+
+    const problem = generateUniqueMathProblem(
+      difficulty, this.signatures, this.groups, undefined, this.recentDomains,
+    );
+    this.signatures.add(problem.signature);
+    this.groups.add(problem.varietyGroup);
+    this.recentDomains = [
+      ...this.recentDomains.filter(domain => domain !== problem.domain),
+      problem.domain,
+    ].slice(-2);
+    return problem;
+  }
+
+  recovery(difficulty: string): MathProblem {
+    return this.next(recoveryDifficulty(difficulty));
+  }
+}

@@ -15,12 +15,7 @@ import {
   buildGenreFallbackScene, createLocalPlan, type StoryPlan,
 } from "@workspace/quest-stories";
 import { GameState, INITIAL_STATE, Hero } from "./types";
-import {
-  getEligibleVarietyGroups,
-  generateUniqueMathProblem,
-  generateUniqueRecoveryProblem,
-  type MathProblem,
-} from "./mathEngine";
+import { QuestPractice, type MathProblem } from "./mathEngine";
 import {
   playWrong,
   playClick,
@@ -97,9 +92,7 @@ export default function App() {
     requests: QuestRequests;
     promise: Promise<StoryTurnResponse | null>;
   } | null>(null);
-  const usedProblemSignaturesRef = useRef<Set<string>>(new Set());
-  const usedProblemVarietyGroupsRef = useRef<Set<string>>(new Set());
-  const recentProblemDomainsRef = useRef<string[]>([]);
+  const practiceRef = useRef<QuestPractice | null>(null);
   const lastQuickStartRef = useRef<QuickStartSession | null>(null);
   const startLockRef = useRef(false);
   const actionLockRef = useRef(false);
@@ -167,54 +160,6 @@ export default function App() {
     };
   };
 
-  const resetVarietyCycleIfExhausted = (difficulty: string) => {
-    const eligibleGroups = getEligibleVarietyGroups(difficulty);
-    if (
-      eligibleGroups.length > 0 &&
-      eligibleGroups.every((group) => usedProblemVarietyGroupsRef.current.has(group))
-    ) {
-      usedProblemVarietyGroupsRef.current = new Set();
-    }
-  };
-
-  const rememberMathProblem = (problem: MathProblem) => {
-    usedProblemSignaturesRef.current.add(problem.signature);
-    usedProblemVarietyGroupsRef.current.add(problem.varietyGroup);
-    recentProblemDomainsRef.current = [
-      ...recentProblemDomainsRef.current.filter(
-        (domain) => domain !== problem.domain,
-      ),
-      problem.domain,
-    ].slice(-2);
-    return problem;
-  };
-
-  const generateSessionMathProblem = (difficulty: string) => {
-    resetVarietyCycleIfExhausted(difficulty);
-    return rememberMathProblem(
-      generateUniqueMathProblem(
-        difficulty,
-        usedProblemSignaturesRef.current,
-        usedProblemVarietyGroupsRef.current,
-        undefined,
-        recentProblemDomainsRef.current,
-      ),
-    );
-  };
-
-  const generateSessionRecoveryProblem = (difficulty: string) => {
-    resetVarietyCycleIfExhausted(difficulty);
-    return rememberMathProblem(
-      generateUniqueRecoveryProblem(
-        difficulty,
-        usedProblemSignaturesRef.current,
-        usedProblemVarietyGroupsRef.current,
-        undefined,
-        recentProblemDomainsRef.current,
-      ),
-    );
-  };
-
   const handleStart = (
     hero: Hero,
     difficulty: string,
@@ -234,9 +179,7 @@ export default function App() {
     pendingStartRef.current = null;
     const plan = createLocalPlan(adventureSeed);
     playTransition();
-    usedProblemSignaturesRef.current = new Set();
-    usedProblemVarietyGroupsRef.current = new Set();
-    recentProblemDomainsRef.current = [];
+    practiceRef.current = new QuestPractice();
     setState((s) => ({
       ...s,
       bookStartedAt: null,
@@ -314,11 +257,12 @@ export default function App() {
     }
 
     const requests = questRequestsRef.current;
-    if (!requests || !isCurrentQuest(requests)) return;
+    const practice = practiceRef.current;
+    if (!requests || !practice || !isCurrentQuest(requests)) return;
     actionLockRef.current = true;
     playClick();
     const isEnding = state.turn >= state.maxTurns;
-    const mathProblem = generateSessionMathProblem(state.difficulty);
+    const mathProblem = practice.next(state.difficulty);
     pendingPreparationRef.current = requests.usingBook ? null : requests.run(signal => prepareGameStep({
       kind: isEnding ? PrepareGameStepBodyKind.ending : PrepareGameStepBodyKind.turn,
       hero: state.hero,
@@ -479,7 +423,8 @@ export default function App() {
   const handleMathAnswer = (answer: string) => {
     if (mathAnswerLockRef.current) return;
     const prob = state.currentMathProblem;
-    if (!prob) return;
+    const practice = practiceRef.current;
+    if (!prob || !practice) return;
 
     if (answer === prob.correctAnswer) {
       mathAnswerLockRef.current = true;
@@ -506,7 +451,7 @@ export default function App() {
       playWrong();
       const attempts = state.wrongAttempts + 1;
       if (attempts >= 2 && !state.recoveryMode) {
-        const recoveryProblem = generateSessionRecoveryProblem(prob.difficulty);
+        const recoveryProblem = practice.recovery(prob.difficulty);
         setState((s) => ({
           ...s,
           wrongAttempts: 0,
@@ -541,9 +486,7 @@ export default function App() {
     mathAnswerLockRef.current = false;
     pendingPreparationRef.current = null;
     pendingStartRef.current = null;
-    usedProblemSignaturesRef.current = new Set();
-    usedProblemVarietyGroupsRef.current = new Set();
-    recentProblemDomainsRef.current = [];
+    practiceRef.current = null;
     applyColorScheme(DEFAULT_COLOR_SCHEME_ID);
     setState(INITIAL_STATE);
   };
