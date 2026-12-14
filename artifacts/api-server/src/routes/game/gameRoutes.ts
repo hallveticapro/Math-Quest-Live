@@ -184,19 +184,18 @@ router.post("/prepare", (req, res) => {
   }
 
   const clientKey = req.ip ?? "unknown";
-  const promise = generatePreparedTurn(parsed).catch((err) => {
-    req.log.error({ err, kind: parsed.kind, turn: parsed.turn }, "Prepared turn generation failed");
-    const plan = resolveEpisodePlan(parsed, parsed.episodeId);
-    return parsed.kind === "ending"
-      ? { kind: "ending" as const, turn: parsed.turn, data: buildGenreFallbackEnding(plan) }
-      : { kind: "turn" as const, turn: parsed.turn, data: buildGenreFallbackScene(plan) };
-  });
   const stored = createPendingTurn({
     kind: parsed.kind,
     turn: parsed.turn,
     clientKey,
     episodeId: parsed.episodeId,
-    promise,
+    generate: () => generatePreparedTurn(parsed).catch((err) => {
+      req.log.error({ err, kind: parsed.kind, turn: parsed.turn }, "Prepared turn generation failed");
+      const plan = resolveEpisodePlan(parsed, parsed.episodeId);
+      return parsed.kind === "ending"
+        ? { kind: "ending" as const, turn: parsed.turn, data: buildGenreFallbackEnding(plan) }
+        : { kind: "turn" as const, turn: parsed.turn, data: buildGenreFallbackScene(plan) };
+    }),
   });
 
   if (!stored.ok) {
@@ -239,17 +238,17 @@ router.post("/start", async (req, res) => {
     return;
   }
 
-  try {
-    const episodePlan = createEpisodePlan(parsed.data);
-    const episodeId = storeEpisodePlan(episodePlan);
-    if (!episodeId) {
-      res.status(503).json({
-        error: "capacity_reached",
-        message: "The Chronicle is holding too many open quest notes right now. Please try again in a moment.",
-      });
-      return;
-    }
+  const episodePlan = createEpisodePlan(parsed.data);
+  const episodeId = storeEpisodePlan(episodePlan);
+  if (!episodeId) {
+    res.status(503).json({
+      error: "capacity_reached",
+      message: "The Chronicle is holding too many open quest notes right now. Please try again in a moment.",
+    });
+    return;
+  }
 
+  try {
     const prompt = buildStartPrompt(parsed.data, episodePlan);
     const raw = await callOpenAI(prompt);
     const data = parseJSON(raw);
@@ -278,8 +277,6 @@ router.post("/start", async (req, res) => {
     res.json(withOptionalImage(turnData, image));
   } catch (err) {
     req.log.error({ err }, "Failed to generate start scene");
-    const episodePlan = createEpisodePlan(parsed.data);
-    const episodeId = storeEpisodePlan(episodePlan) ?? undefined;
     res.json({ ...buildGenreFallbackScene(episodePlan), episodeId });
   }
 });

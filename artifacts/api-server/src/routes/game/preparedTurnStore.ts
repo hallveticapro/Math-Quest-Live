@@ -113,7 +113,7 @@ export function createPendingTurn(input: {
   turn: number;
   clientKey: string;
   episodeId?: string;
-  promise: Promise<PreparedTurnResult>;
+  generate: () => Promise<PreparedTurnResult>;
 }):
   | { ok: true; pendingId: string }
   | {
@@ -153,7 +153,7 @@ export function createPendingTurn(input: {
     clientKey: input.clientKey,
     episodeId: input.episodeId,
     expiresAt: Date.now() + PENDING_TURN_TTL_MS,
-    promise: input.promise,
+    promise: Promise.resolve().then(input.generate),
   });
 
   return { ok: true, pendingId };
