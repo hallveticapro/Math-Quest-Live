@@ -1,3 +1,4 @@
+import { readPositiveInt } from "./positiveInt";
 import type { NextFunction, Request, Response } from "express";
 
 type RateLimitOptions = {
@@ -36,12 +37,6 @@ setInterval(cleanupRateLimitBuckets, 60_000).unref();
 function readBoolean(value: string | undefined, fallback: boolean) {
   if (value === undefined) return fallback;
   return value.toLowerCase() === "true";
-}
-
-function readPositiveInt(value: string | undefined, fallback: number) {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
-  return Math.floor(parsed);
 }
 
 export function createRateLimit({ maxRequestsEnv, defaultMaxRequests }: RateLimitOptions) {

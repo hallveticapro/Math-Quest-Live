@@ -1,3 +1,4 @@
+import { readPositiveInt } from "../../lib/positiveInt";
 import crypto from "node:crypto";
 import {
   createEpisodePlan,
@@ -16,12 +17,6 @@ const PENDING_TURN_TTL_MS = 10 * 60 * 1000;
 const EPISODE_PLAN_TTL_MS = 3 * 60 * 60 * 1000;
 const pendingTurns = new Map<string, PendingTurn>();
 const episodePlans = new Map<string, { plan: EpisodePlan; expiresAt: number }>();
-
-function readPositiveInt(value: string | undefined, fallback: number) {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
-  return Math.floor(parsed);
-}
 
 const MAX_PENDING_TURNS = readPositiveInt(process.env.MAX_PENDING_TURNS, 120);
 const MAX_PENDING_TURNS_PER_CLIENT = readPositiveInt(

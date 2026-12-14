@@ -79,3 +79,15 @@ test("disabled protection does not consume the client budget", () => {
   assert.equal(request(ip).next, true);
   assert.equal(request(ip).status, 429);
 });
+
+test("a sub-millisecond window cannot silently disable request limits", () => {
+  const ip = `client_${requestId++}`;
+  process.env.RATE_LIMIT_WINDOW_MS = "0.5";
+  try {
+    assert.equal(request(ip).next, true);
+    assert.equal(request(ip).next, true);
+    assert.equal(request(ip).status, 429);
+  } finally {
+    process.env.RATE_LIMIT_WINDOW_MS = "1000";
+  }
+});

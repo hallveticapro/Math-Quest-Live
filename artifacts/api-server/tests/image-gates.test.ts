@@ -11,6 +11,7 @@ import type { ImageRequestContext } from "../src/images/imageTypes.js";
 process.env.OPENAI_API_KEY = "isolated-image-test-key";
 process.env.LOG_LEVEL = "silent";
 process.env.MAX_IMAGE_JOBS = "3";
+process.env.MAX_STORED_IMAGES = "2";
 
 const { openai } = await import("../src/lib/openaiClient.js");
 assert.ok(openai);
@@ -51,7 +52,8 @@ const png = Buffer.from(
 );
 
 type HeldImage = {
-  succeed: () => void;
+  signal?: AbortSignal | null;
+  succeed: (bytes?: Buffer) => void;
   fail: () => void;
   resolveEmpty: () => void;
 };
@@ -64,22 +66,30 @@ const storyProvider = mock.method(
     choices: [{ message: { content: JSON.stringify(responseBody) } }],
   }),
 );
-const imageProvider = mock.method(openai.images, "generate", () => {
-  const signal = imageStarted;
-  imageStarted = undefined;
-  assert.ok(
-    signal,
-    "Every image request must be explicitly expected by this test",
-  );
-  return new Promise<ImagesResponse>((resolve, reject) => {
-    signal({
-      succeed: () =>
-        resolve({ created: 0, data: [{ b64_json: png.toString("base64") }] }),
-      fail: () => reject(new Error("isolated image provider failure")),
-      resolveEmpty: () => resolve({ created: 0, data: [] }),
+const imageProvider = mock.method(
+  openai.images,
+  "generate",
+  (_params: unknown, options?: { signal?: AbortSignal | null }) => {
+    const signal = imageStarted;
+    imageStarted = undefined;
+    assert.ok(
+      signal,
+      "Every image request must be explicitly expected by this test",
+    );
+    return new Promise<ImagesResponse>((resolve, reject) => {
+      signal({
+        signal: options?.signal,
+        succeed: (bytes = png) =>
+          resolve({
+            created: 0,
+            data: [{ b64_json: bytes.toString("base64") }],
+          }),
+        fail: () => reject(new Error("isolated image provider failure")),
+        resolveEmpty: () => resolve({ created: 0, data: [] }),
+      });
     });
-  });
-});
+  },
+);
 
 const { default: gameRouter } =
   await import("../src/routes/game/gameRoutes.js");
@@ -272,9 +282,9 @@ test("regular story text returns while its image is pending and the public statu
   assert.equal(chapter.json().storyText, scene.storyText);
   const pending = chapter.json().image;
   assert.equal(pending.status, "pending");
-  const status = getImageJobStatus(pending.imageId);
-  await advance(50);
-  assert.equal((await status)?.status, "pending");
+  const poll = await http(pending.statusUrl).promise;
+  assert.equal(poll.json().status, "pending");
+  assert.equal(poll.headers["cache-control"], "private, no-store");
   provider.succeed();
   await advance(1);
   const ready = (await http(pending.statusUrl).promise).json();
@@ -352,6 +362,7 @@ test("an empty provider result settles a pending image as failed without blockin
   if (pending?.status !== "pending") assert.fail("Expected a pending image");
   const provider = await started;
   provider.resolveEmpty();
+  await advance(0);
   assert.equal((await getImageJobStatus(pending.imageId))?.status, "failed");
   const nextStarted = expectImage();
   const next = maybeGenerateSceneImage({
@@ -379,4 +390,116 @@ test("a stalled background image reaches failure at the configured deadline and 
   provider.succeed();
   await advance(1);
   assert.equal((await getImageJobStatus(pending.imageId))?.status, "failed");
+});
+
+for (const mode of ["blocking", "background"] as const) {
+  test(`${mode} requests cancel transport at the deadline even if the provider never settles`, async () => {
+    process.env.IMAGE_TIMEOUT_MS = "1000";
+    const started = expectImage();
+    const request =
+      mode === "blocking"
+        ? maybeGenerateSceneImage(imageRequest())
+        : requestSceneImage(imageRequest());
+    const provider = await started;
+    await advance(999);
+    assert.equal(provider.signal?.aborted, false);
+    await advance(1);
+    assert.equal(provider.signal?.aborted, true);
+    const result = await request;
+    const final =
+      result?.status === "pending"
+        ? await getImageJobStatus(result.imageId)
+        : result;
+    assert.equal(final?.status, "failed");
+  });
+}
+
+test("different chapters and decisions with a shared title cannot borrow each other's illustration", async () => {
+  const input = imageRequest();
+  const pending = [];
+  for (const [summary, action] of [
+    ["A fox plays in the snow.", "Join the fox"],
+    ["A fox plays in the snow.", "Call the owl"],
+    ["A fox reads a map.", "Call the owl"],
+  ]) {
+    const request = {
+      ...input,
+      context: {
+        ...input.context,
+        storySummary: summary,
+        chosenAction: action,
+      },
+    };
+    const started = expectImage();
+    const result = requestSceneImage(request);
+    assert.equal(result?.status, "pending");
+    assert.deepEqual(requestSceneImage(request), result);
+    pending.push(result);
+    assert.equal(new Set(pending.map((x) => x.imageId)).size, pending.length);
+    (await started).succeed();
+    await advance(1);
+  }
+});
+
+test("a ready status never advertises an illustration after its bytes are evicted", async () => {
+  const first = imageRequest();
+  const started = expectImage();
+  const job = requestSceneImage(first);
+  if (job?.status !== "pending") assert.fail("Expected a pending illustration");
+  (await started).succeed();
+  await advance(1);
+  const stored = await getImageJobStatus(job.imageId);
+  if (stored?.status !== "ready") assert.fail("Expected a ready illustration");
+  for (const sceneTitle of ["The river", "The orchard"]) {
+    const waiting = expectImage();
+    const result = maybeGenerateSceneImage({
+      ...first,
+      context: { ...first.context, sceneTitle },
+    });
+    (await waiting).succeed();
+    assert.equal((await result)?.status, "ready");
+    await advance(1);
+  }
+  assert.equal((await http(stored.url).promise).status, 404);
+  assert.equal((await http(job.statusUrl).promise).status, 404);
+  const waiting = expectImage();
+  assert.equal(requestSceneImage(first)?.status, "pending");
+  (await waiting).succeed();
+  await advance(1);
+});
+
+test("blocking requests share capacity with background work and release it after completion", async () => {
+  const input = imageRequest();
+  const calls = imageProvider.mock.callCount();
+  const active = [];
+  for (const title of ["The valley", "The pond", "The meadow"]) {
+    const started = expectImage();
+    const request = {
+      ...input,
+      context: { ...input.context, sceneTitle: title },
+    };
+    const result =
+      title === "The valley"
+        ? requestSceneImage(request)
+        : maybeGenerateSceneImage(request);
+    active.push({ result, provider: await started });
+  }
+  assert.equal((await maybeGenerateSceneImage(input))?.status, "failed");
+  assert.equal(imageProvider.mock.callCount(), calls + 3);
+  for (const { provider, result } of active) {
+    provider.succeed();
+    await result;
+  }
+  await advance(1);
+  const started = expectImage();
+  const result = maybeGenerateSceneImage(input);
+  (await started).succeed();
+  assert.equal((await result)?.status, "ready");
+});
+
+test("the provider cannot publish arbitrary bytes as a PNG", async () => {
+  const started = expectImage();
+  const result = maybeGenerateSceneImage(imageRequest());
+  (await started).succeed(Buffer.from("not a PNG"));
+  assert.equal((await result)?.status, "failed");
 });

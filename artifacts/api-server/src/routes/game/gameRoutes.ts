@@ -32,7 +32,7 @@ import {
   resolveEpisodePlan,
   storeEpisodePlan,
 } from "./preparedTurnStore.js";
-import { openai, requireOpenAI, STORY_MODEL } from "../../lib/openaiClient.js";
+import { openai, providerFailure, requireOpenAI, STORY_MODEL } from "../../lib/openaiClient.js";
 import { maybeGenerateSceneImage, requestSceneImage } from "../../images/imageService.js";
 import type { ImageMetadata } from "../../images/imageTypes.js";
 
@@ -124,7 +124,7 @@ async function generateTurn(data: TurnRequest, log: Request["log"]): Promise<Sto
     });
     return withOptionalImage(turnData, image);
   } catch (err) {
-    log.error({ err }, "Failed to generate turn scene");
+    log.error(providerFailure(err), "Failed to generate turn scene");
     return fallbackScene;
   }
 }
@@ -166,7 +166,7 @@ async function generateEnding(data: EndingRequest, log: Request["log"]): Promise
     });
     return withOptionalImage(endingData, image);
   } catch (err) {
-    log.error({ err }, "Failed to generate ending");
+    log.error(providerFailure(err), "Failed to generate ending");
     return fallbackEnding;
   }
 }
@@ -220,7 +220,7 @@ router.post("/resolve", async (req, res) => {
     }
     res.json(result);
   } catch (err) {
-    req.log.error({ err, pendingId }, "Failed to resolve prepared turn");
+    req.log.error(providerFailure(err), "Failed to resolve prepared turn");
     res.status(500).json({ error: "Prepared turn failed" });
   }
 });
@@ -275,7 +275,7 @@ router.post("/start", async (req, res) => {
 
     res.json(withOptionalImage({ ...turnData, episodeId }, image));
   } catch (err) {
-    req.log.error({ err }, "Failed to generate start scene");
+    req.log.error(providerFailure(err), "Failed to generate start scene");
     res.json({ ...fallbackScene, episodeId });
   }
 });

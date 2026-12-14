@@ -4,19 +4,20 @@ import { getStoredImage } from "../../images/imageStore";
 
 const router = Router();
 
-router.get("/status/:imageJobId", async (req, res) => {
+router.get("/status/:imageJobId", (req, res) => {
   const imageJobId = req.params.imageJobId;
   if (!imageJobId || !imageJobId.startsWith("imgjob_")) {
     res.status(404).json({ error: "Image not found" });
     return;
   }
 
-  const image = await getImageJobStatus(imageJobId);
+  const image = getImageJobStatus(imageJobId);
   if (!image) {
     res.status(404).json({ error: "Image not found" });
     return;
   }
 
+  res.setHeader("Cache-Control", "private, no-store");
   res.json(image);
 });
 
