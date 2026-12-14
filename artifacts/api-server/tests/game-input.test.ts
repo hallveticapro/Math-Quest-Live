@@ -145,6 +145,25 @@ test("valid provider scenes and endings reach each public generation flow", asyn
   }
 });
 
+test("the model supplies story copy only, including inside each action", async () => {
+  for (const route of routes) {
+    const expected = route.endsWith("ending") ? reward : scene;
+    const extraFields = {
+      internalNotes: "UNPUBLISHED_MODEL_FIELD",
+      episodeId: "episode_from_model",
+      image: { status: "ready", url: "https://example.invalid/not-game-art" },
+    };
+    const choices = scene.choices.map(choice => ({ ...choice, ...extraFields }));
+    providerText = JSON.stringify({ ...expected, ...extraFields, choices });
+    const result = await generated(route);
+    if (route === "start") {
+      assert.match(result.episodeId, /^episode_[0-9a-f-]{36}$/);
+      delete result.episodeId;
+    }
+    assert.deepEqual(result, expected, route);
+  }
+});
+
 test("unsafe, HTML, oversized and malformed provider scenes become playable authored fallbacks", async () => {
   const cases: Array<[string, unknown]> = [
     [
@@ -178,6 +197,20 @@ test("unsafe, HTML, oversized and malformed provider scenes become playable auth
         choices: [scene.choices[0], scene.choices[0], scene.choices[2]],
       },
     ],
+    ["indistinguishable choices", {
+      ...scene,
+      choices: [scene.choices[0], { id: "B", label: " FOLLOW   the Path " }, scene.choices[2]],
+    }],
+    ["overlong padded action", {
+      ...scene,
+      choices: [scene.choices[0], { id: "B", label: "Check" + " ".repeat(90) }, scene.choices[2]],
+    }],
+    ["disguised personal information request", { ...scene, storyText: "What is your ＥＭＡＩＬ?" }],
+    ["invisible formatting", { ...scene, storyText: "Astra sees a new\u202E door." }],
+    ["word before trademark", { ...scene, storyText: "Real name™" }],
+    ["wrapped personal information request", { ...scene, storyText: "Share a phone\nnumber." }],
+    ["an email address", { ...scene, storyText: "Send it to nobody@example.invalid" }],
+    ["off-site link", { ...scene, storyText: "Visit https://example.invalid for a secret." }],
     ["missing choice", { ...scene, choices: scene.choices.slice(0, 2) }],
     ["unrated scene", { ...scene, safetyRating: "unsafe" }],
     ["wrong shape", [scene]],

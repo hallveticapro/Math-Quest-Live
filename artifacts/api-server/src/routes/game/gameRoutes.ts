@@ -11,7 +11,7 @@ import {
   buildEndingPrompt,
   createEpisodePlan,
 } from "./storyPrompt.js";
-import { checkStoryTurnSafety, checkEndingSafety } from "./safety.js";
+import { parseSafeScene, parseSafeEnding } from "./safety.js";
 import {
   isValidStoryStateText,
   parsePrepareBody,
@@ -23,11 +23,7 @@ import {
   buildGenreFallbackEnding,
   buildGenreFallbackScene,
 } from "./storyFallbacks.js";
-import type {
-  PreparedTurnResult,
-  StoryEndingData,
-  StoryTurnData,
-} from "./storyRouteTypes.js";
+import type { PreparedTurnResult } from "./storyRouteTypes.js";
 import {
   createPendingTurn,
   deletePendingTurn,
@@ -113,12 +109,11 @@ async function generatePreparedTurn(data: ParsedPrepareBody): Promise<PreparedTu
       episodePlan,
     });
     const raw = await callOpenAI(prompt);
-    const parsed = parseJSON(raw);
-    if (!checkEndingSafety(parsed)) {
+    const endingData = parseSafeEnding(parseJSON(raw));
+    if (!endingData) {
       return { kind: "ending", turn: data.turn, data: fallbackEnding };
     }
 
-    const endingData = parsed as StoryEndingData;
     const image = await maybeGenerateSceneImage({
       context: {
         kind: "ending",
@@ -135,7 +130,7 @@ async function generatePreparedTurn(data: ParsedPrepareBody): Promise<PreparedTu
       isEnding: true,
     });
 
-    return { kind: "ending", turn: data.turn, data: withOptionalImage(endingData, image) as StoryEndingData };
+    return { kind: "ending", turn: data.turn, data: withOptionalImage(endingData, image) };
   }
 
   const fallbackScene = buildGenreFallbackScene(episodePlan, { ...data, heroName: data.hero.name });
@@ -154,12 +149,11 @@ async function generatePreparedTurn(data: ParsedPrepareBody): Promise<PreparedTu
     lastMathSkill: data.lastMathSkill,
   });
   const raw = await callOpenAI(prompt);
-  const parsed = parseJSON(raw);
-  if (!checkStoryTurnSafety(parsed)) {
+  const turnData = parseSafeScene(parseJSON(raw));
+  if (!turnData) {
     return { kind: "turn", turn: data.turn, data: fallbackScene };
   }
 
-  const turnData = parsed as StoryTurnData;
   const image = requestSceneImage({
     context: {
       kind: isMilestoneTurn(data.turn, data.maxTurns) ? "milestone" : "scene",
@@ -175,7 +169,7 @@ async function generatePreparedTurn(data: ParsedPrepareBody): Promise<PreparedTu
     maxTurns: data.maxTurns,
   });
 
-  return { kind: "turn", turn: data.turn, data: withOptionalImage(turnData, image) as StoryTurnData };
+  return { kind: "turn", turn: data.turn, data: withOptionalImage(turnData, image) };
 }
 
 router.post("/prepare", (req, res) => {
@@ -259,15 +253,14 @@ router.post("/start", async (req, res) => {
   try {
     const prompt = buildStartPrompt(parsed.data, episodePlan);
     const raw = await callOpenAI(prompt);
-    const data = parseJSON(raw);
+    const turnData = parseSafeScene(parseJSON(raw));
 
-    if (!checkStoryTurnSafety(data)) {
+    if (!turnData) {
       req.log.warn("AI output failed safety check, using fallback");
       res.json({ ...fallbackScene, episodeId });
       return;
     }
 
-    const turnData = { ...(data as StoryTurnData), episodeId };
     const image = await maybeGenerateSceneImage({
       context: {
         kind: "intro",
@@ -282,7 +275,7 @@ router.post("/start", async (req, res) => {
       isIntro: true,
     });
 
-    res.json(withOptionalImage(turnData, image));
+    res.json(withOptionalImage({ ...turnData, episodeId }, image));
   } catch (err) {
     req.log.error({ err }, "Failed to generate start scene");
     res.json({ ...fallbackScene, episodeId });
@@ -315,15 +308,14 @@ router.post("/turn", async (req, res) => {
     }
     const prompt = buildTurnPrompt({ ...parsed.data, episodePlan });
     const raw = await callOpenAI(prompt);
-    const data = parseJSON(raw);
+    const turnData = parseSafeScene(parseJSON(raw));
 
-    if (!checkStoryTurnSafety(data)) {
+    if (!turnData) {
       req.log.warn("AI output failed safety check, using fallback");
       res.json(fallbackScene);
       return;
     }
 
-    const turnData = data as StoryTurnData;
     const image = requestSceneImage({
       context: {
         kind: isMilestoneTurn(parsed.data.turn, parsed.data.maxTurns) ? "milestone" : "scene",
@@ -375,15 +367,14 @@ router.post("/ending", async (req, res) => {
     }
     const prompt = buildEndingPrompt({ ...parsed.data, episodePlan });
     const raw = await callOpenAI(prompt);
-    const data = parseJSON(raw);
+    const endingData = parseSafeEnding(parseJSON(raw));
 
-    if (!checkEndingSafety(data)) {
+    if (!endingData) {
       req.log.warn("AI ending failed safety check, using fallback");
       res.json(fallbackEnding);
       return;
     }
 
-    const endingData = data as StoryEndingData;
     const image = await maybeGenerateSceneImage({
       context: {
         kind: "ending",
