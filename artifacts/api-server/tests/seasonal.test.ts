@@ -4,7 +4,7 @@ import { buildImagePrompt } from "../src/images/imagePrompt.js";
 import {
   CLASSIC_QUEST_GENRES, GENRE_PROFILES, isSeasonalGenre, QUEST_GENRES, SURPRISE_GENRE,
 } from "../src/routes/game/storyData.js";
-import { buildGenreFallbackEnding, buildGenreFallbackScene } from "../src/routes/game/storyFallbacks.js";
+import { buildGenreFallbackEnding, buildGenreFallbackScene } from "@workspace/quest-stories";
 import { buildStartPrompt, createEpisodePlan, resolveSeed } from "../src/routes/game/storyPrompt.js";
 import { checkEndingSafety, checkStoryTurnSafety } from "../src/routes/game/safety.js";
 

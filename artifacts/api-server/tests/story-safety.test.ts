@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkSafety, parseSafeEnding, parseSafeScene } from "../src/routes/game/safety.js";
-import { FALLBACK_ENDING, FALLBACK_SCENE } from "../src/routes/game/storyFallbacks.js";
+import { FALLBACK_ENDING, FALLBACK_SCENE } from "@workspace/quest-stories";
 
 test("word boundaries keep safe vocabulary intact and catch punctuation and mixed case", () => {
   for (const text of ["A compass!", "A diecut star", "skill", "pick a winner", "The night marches on", "a moon addressable by magic"]) {

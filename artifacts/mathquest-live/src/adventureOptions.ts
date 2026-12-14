@@ -1,3 +1,7 @@
+import { CLASSIC_QUEST_GENRES as CLASSIC_GENRES, SEASONAL_QUEST_GENRES, SURPRISE_GENRE } from "@workspace/quest-stories";
+export { SEASONAL_QUEST_GENRES, SURPRISE_GENRE, isSeasonalGenre, type SeasonalGenre } from "@workspace/quest-stories";
+import type { SeasonalGenre } from "@workspace/quest-stories";
+
 export const HERO_NAMES = [
   "Astra",
   "Kael",
@@ -98,44 +102,11 @@ export const HERO_CLASS_DESCRIPTIONS: Record<string, string> = {
   "Puzzle Mage": "A riddle-loving hero who can make mysteries click into place.",
 };
 
-export const SURPRISE_GENRE = "Surprise Me!";
-
-export const CLASSIC_QUEST_GENRES = [
-  "Fantasy",
-  "Space Adventure",
-  "Mystery",
-  "Pirate Adventure",
-  "Jungle Adventure",
-  "Underwater Adventure",
-  "Sky Islands",
-  "Clockwork / Invention",
-  "Ancient Ruins",
-  "Spooky Mystery / Friendly Ghosts",
-  "Tiny World",
-  "Magical School",
-  "Snack Escape",
-  "Crystal Caverns",
-  "Clockwork City",
-  "Jungle Ruins",
-  "Undersea Kingdom",
-  "Moon Base Mystery",
-  "Enchanted Library",
-  "Candy Kingdom",
-  "Dinosaur Valley",
-  "Miniature Backyard Quest",
-  "Rainbow Railway",
-  "Pop Band Quest",
-];
-
-export const SEASONAL_QUEST_GENRES = ["Winter Lights", "Christmas Express"] as const;
-export type SeasonalGenre = (typeof SEASONAL_QUEST_GENRES)[number];
+export const CLASSIC_QUEST_GENRES: readonly string[] = CLASSIC_GENRES;
 export const QUICK_WORLDS = [SURPRISE_GENRE, ...SEASONAL_QUEST_GENRES] as const;
 export type QuickWorld = (typeof QUICK_WORLDS)[number];
-export const QUEST_GENRES = [...QUICK_WORLDS, ...CLASSIC_QUEST_GENRES];
+export const QUEST_GENRES: readonly string[] = [...QUICK_WORLDS, ...CLASSIC_QUEST_GENRES];
 
-export function isSeasonalGenre(genre: string): genre is SeasonalGenre {
-  return SEASONAL_QUEST_GENRES.some(option => option === genre);
-}
 
 export function pickConcreteGenre(selectedGenre: string) {
   if (selectedGenre !== SURPRISE_GENRE && QUEST_GENRES.includes(selectedGenre)) {

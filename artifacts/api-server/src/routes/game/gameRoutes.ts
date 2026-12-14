@@ -23,7 +23,7 @@ import {
 import {
   buildGenreFallbackEnding,
   buildGenreFallbackScene,
-} from "./storyFallbacks.js";
+} from "@workspace/quest-stories";
 import type { StoryTurnData, StoryEndingData } from "./storyRouteTypes.js";
 import {
   createPendingTurn,

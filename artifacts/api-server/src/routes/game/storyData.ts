@@ -1,3 +1,6 @@
+import { CANONICAL_OPENINGS, CLASSIC_QUEST_GENRES, QUEST_GENRES, SURPRISE_GENRE, type ClassicQuestGenre, type QuestGenre, type StoryOpening } from "@workspace/quest-stories";
+export { CLASSIC_QUEST_GENRES, QUEST_GENRES, SURPRISE_GENRE, isSeasonalGenre, type ClassicQuestGenre, type QuestGenre, type SeasonalGenre } from "@workspace/quest-stories";
+
 export type GenreProfile = {
   settings: string[];
   objectives: string[];
@@ -7,217 +10,197 @@ export type GenreProfile = {
   direction?: string;
 };
 
-export type QuestOpening = {
-  name: string;
-  genre: QuestGenre;
-  setting: string;
-  objective: string;
-  helpers: string;
-  detail: string;
-  avoid: string;
-};
-
-export const SURPRISE_GENRE = "Surprise Me!";
+export type QuestOpening = StoryOpening & { name: string; avoid: string };
 
 const BASE_GENRE_PROFILES = {
   Fantasy: {
-    settings: ["a moonlit castle garden", "a crystal forest", "a floating wizard tower", "a valley of singing stones"],
-    objectives: ["restore a missing glow to the guardian lantern", "wake the sleepy bridge before sunset", "return a lost map rune to its page", "help a shy dragon find the courage to ask for help"],
-    helpers: ["crystal fox", "owl librarian", "tiny dragon scout", "moss giant"],
-    details: ["golden ivy curls around every doorway", "friendly sprites leave clues in acorn cups", "the wind sounds like a harp", "every solved puzzle lights another star"],
+    settings: ["a crystal forest", "a floating wizard tower", "a valley of singing stones"],
+    objectives: ["wake the sleepy bridge before sunset", "return a lost map rune to its page", "help a shy dragon find the courage to ask for help"],
+    helpers: ["owl librarian", "tiny dragon scout", "moss giant"],
+    details: ["friendly sprites leave clues in acorn cups", "the wind sounds like a harp", "every solved puzzle lights another star"],
     avoid: "dark curses, scary monsters, violence, death",
   },
   "Space Adventure": {
-    settings: ["a candy-bright comet station", "a moon garden under glass", "a starship classroom deck", "an asteroid market of floating stalls"],
-    objectives: ["repair the beacon that guides friendly travelers", "sort the mixed-up star maps", "help a lost rover find its charging dock", "restart the constellation projector"],
-    helpers: ["robot navigator", "moon moth", "comet captain", "star puppy"],
-    details: ["planets drift by like glowing marbles", "buttons blink in rainbow patterns", "zero-gravity notebooks float past", "a telescope hums whenever clues line up"],
+    settings: ["a moon garden under glass", "a starship classroom deck", "an asteroid market of floating stalls"],
+    objectives: ["sort the mixed-up star maps", "help a lost rover find its charging dock", "restart the constellation projector"],
+    helpers: ["moon moth", "comet captain", "star puppy"],
+    details: ["buttons blink in rainbow patterns", "zero-gravity notebooks float past", "a telescope hums whenever clues line up"],
     avoid: "space disasters, oxygen danger, scary aliens, realistic crashes",
   },
   Mystery: {
-    settings: ["a museum after closing", "a moonlit library", "a puzzle hotel with talking doors", "a train car full of harmless clues"],
-    objectives: ["find who borrowed the missing exhibit label", "follow the trail of glowing footprints", "solve why the portrait keeps changing hats", "return the lost chapter before the bell rings"],
-    helpers: ["book mouse", "friendly detective cat", "map fairy", "talking magnifying glass"],
-    details: ["clues appear as harmless sparkles", "every door asks a riddle politely", "the clock ticks in secret patterns", "a notebook flips to the next clue by itself"],
+    settings: ["a moonlit library", "a puzzle hotel with talking doors", "a train car full of harmless clues"],
+    objectives: ["follow the trail of glowing footprints", "solve why the portrait keeps changing hats", "return the lost chapter before the bell rings"],
+    helpers: ["friendly detective cat", "map fairy", "talking magnifying glass"],
+    details: ["every door asks a riddle politely", "the clock ticks in secret patterns", "a notebook flips to the next clue by itself"],
     avoid: "crime realism, fear, threats, horror, death",
   },
   "Pirate Adventure": {
-    settings: ["a sunny island cove", "a friendly pirate ship", "a tide-pool treasure map", "a harbor of singing boats"],
-    objectives: ["find the missing compass before the tide turns", "share a treasure of kindness fairly", "repair the sail with puzzle patches", "decode a map of safe harbor lights"],
-    helpers: ["parrot lookout", "jolly captain", "puzzle crab", "rope-knot sprite"],
-    details: ["gold coins are actually chocolate wrappers", "the ship's bell rings when clues are found", "waves clap softly against the dock", "treasure chests giggle when opened"],
+    settings: ["a friendly pirate ship", "a tide-pool treasure map", "a harbor of singing boats"],
+    objectives: ["share a treasure of kindness fairly", "repair the sail with puzzle patches", "decode a map of safe harbor lights"],
+    helpers: ["jolly captain", "puzzle crab", "rope-knot sprite"],
+    details: ["the ship's bell rings when clues are found", "waves clap softly against the dock", "treasure chests giggle when opened"],
     avoid: "weapons, fighting, stealing, danger at sea",
   },
   "Jungle Adventure": {
-    settings: ["a bright rainforest trail", "a treehouse observatory", "a vine bridge above a shallow stream", "a hidden garden of giant leaves"],
-    objectives: ["help guide friendly animals to the festival clearing", "repair the sun dial flower", "find the path markers before lunch", "return the rain drum to the canopy stage"],
-    helpers: ["toucan guide", "gentle jaguar cub", "leaf sprite", "frog drummer"],
-    details: ["flowers open when clues are solved", "vines form arrows in the air", "raindrops tap a cheerful rhythm", "butterflies carry tiny map flags"],
+    settings: ["a treehouse observatory", "a vine bridge above a shallow stream", "a hidden garden of giant leaves"],
+    objectives: ["repair the sun dial flower", "find the path markers before lunch", "return the rain drum to the canopy stage"],
+    helpers: ["gentle jaguar cub", "leaf sprite", "frog drummer"],
+    details: ["vines form arrows in the air", "raindrops tap a cheerful rhythm", "butterflies carry tiny map flags"],
     avoid: "predator attacks, injury, scary jungle danger",
   },
   "Underwater Adventure": {
-    settings: ["a glowing reef city", "a pearl library", "a kelp maze with friendly signs", "a shell-powered workshop"],
-    objectives: ["fix the coral gate before the current changes", "return a missing pearl bookmark", "guide lantern fish back to their school", "tune the shell bells for the reef parade"],
-    helpers: ["merfolk guide", "puzzle crab", "lantern fish", "sea turtle elder"],
-    details: ["bubbles carry clues upward", "coral windows glow like stained glass", "seaweed writes arrows in the water", "shells hum when the path is right"],
+    settings: ["a pearl library", "a kelp maze with friendly signs", "a shell-powered workshop"],
+    objectives: ["return a missing pearl bookmark", "guide lantern fish back to their school", "tune the shell bells for the reef parade"],
+    helpers: ["puzzle crab", "lantern fish", "sea turtle elder"],
+    details: ["coral windows glow like stained glass", "seaweed writes arrows in the water", "shells hum when the path is right"],
     avoid: "drowning, scary sea monsters, storms, injury",
   },
   "Sky Islands": {
-    settings: ["a chain of cloud islands", "a sky orchard above the hills", "a floating market", "a windmill village in the clouds"],
-    objectives: ["repair the cloud bridge", "catch runaway kite seeds", "help the windmills turn in rhythm", "deliver a message to the rainbow post office"],
-    helpers: ["cloud turtle", "bronze owl", "wind sprite", "sky llama"],
-    details: ["clouds puff into stepping stones", "rainbows mark safe paths", "bells ring from floating towers", "feathers drift toward the next clue"],
+    settings: ["a sky orchard above the hills", "a floating market", "a windmill village in the clouds"],
+    objectives: ["catch runaway kite seeds", "help the windmills turn in rhythm", "deliver a message to the rainbow post office"],
+    helpers: ["bronze owl", "wind sprite", "sky llama"],
+    details: ["rainbows mark safe paths", "bells ring from floating towers", "feathers drift toward the next clue"],
     avoid: "falling harm, lightning injuries, frightening storms",
   },
   "Clockwork / Invention": {
-    settings: ["a clockwork workshop", "a friendly robot lab", "a gear-powered greenhouse", "a steam train of inventions"],
-    objectives: ["restart the kindness-powered engine", "sort gears into the right machine", "help a robot remember its parade steps", "cool a volcano machine into harmless steam"],
-    helpers: ["gear sprite", "clockwork bird", "robot helper", "goggle-wearing squirrel"],
-    details: ["gears click like music", "safe steam puffs into silly shapes", "blueprints fold into arrows", "tiny bells ding after every clever choice"],
+    settings: ["a friendly robot lab", "a gear-powered greenhouse", "a steam train of inventions"],
+    objectives: ["sort gears into the right machine", "help a robot remember its parade steps", "cool a volcano machine into harmless steam"],
+    helpers: ["clockwork bird", "robot helper", "goggle-wearing squirrel"],
+    details: ["safe steam puffs into silly shapes", "blueprints fold into arrows", "tiny bells ding after every clever choice"],
     avoid: "explosions, burns, real machine danger, injury",
   },
   "Ancient Ruins": {
-    settings: ["a sunlit puzzle pyramid", "a marble maze of friendly statues", "a buried garden temple", "a ruin where murals tell jokes"],
-    objectives: ["match the mural tiles before sunset", "open the kindness gate", "restore the compass statue's missing gem", "find the festival path through the ruins"],
-    helpers: ["sand sphinx", "hieroglyph fairy", "magic compass", "stone turtle"],
-    details: ["tiles glow when patterns make sense", "statues offer polite hints", "sunbeams point at safe clues", "ancient bells hum softly in the walls"],
+    settings: ["a marble maze of friendly statues", "a buried garden temple", "a ruin where murals tell jokes"],
+    objectives: ["open the kindness gate", "restore the compass statue's missing gem", "find the festival path through the ruins"],
+    helpers: ["hieroglyph fairy", "magic compass", "stone turtle"],
+    details: ["statues offer polite hints", "sunbeams point at safe clues", "ancient bells hum softly in the walls"],
     avoid: "curses, mummy horror, traps that hurt people, tomb danger",
   },
   "Spooky Mystery / Friendly Ghosts": {
-    settings: ["a friendly ghost lighthouse", "a glowing portrait hallway", "a moonlit schoolhouse with silly shadows", "a library where lanterns float politely"],
-    objectives: ["help a shy ghost pet find its bell", "relight the welcome beacon", "match silly skeleton keys to their doors", "solve why the portraits keep swapping frames"],
-    helpers: ["friendly ghost keeper", "moon moth", "lantern sprite", "smiling skeleton key"],
-    details: ["nothing jumps out; clues glow gently", "shadows wave hello", "the ghost says please and thank you", "candles bob like tiny stars"],
+    settings: ["a glowing portrait hallway", "a moonlit schoolhouse with silly shadows", "a library where lanterns float politely"],
+    objectives: ["relight the welcome beacon", "match silly skeleton keys to their doors", "solve why the portraits keep swapping frames"],
+    helpers: ["moon moth", "lantern sprite", "smiling skeleton key"],
+    details: ["shadows wave hello", "the ghost says please and thank you", "candles bob like tiny stars"],
     avoid: "horror, terror, gore, death-focused plots, nightmare imagery",
   },
   "Tiny World": {
-    settings: ["a garden where the hero is tiny", "a teacup village", "a mushroom workshop", "a bookshelf city behind a loose page"],
-    objectives: ["find the safe growing charm", "repair the acorn elevator", "help ants organize a picnic parade", "deliver a button wheel to the toy cart"],
-    helpers: ["ladybug scout", "friendly ant", "button mouse", "flower fairy"],
-    details: ["dew drops look like crystal balls", "pencils become bridges", "crumbs are boulder-sized snacks", "petals unfold like maps"],
+    settings: ["a teacup village", "a mushroom workshop", "a bookshelf city behind a loose page"],
+    objectives: ["repair the acorn elevator", "help ants organize a picnic parade", "deliver a button wheel to the toy cart"],
+    helpers: ["friendly ant", "button mouse", "flower fairy"],
+    details: ["pencils become bridges", "crumbs are boulder-sized snacks", "petals unfold like maps"],
     avoid: "being eaten, scary insects, injury",
   },
   "Magical School": {
-    settings: ["a school of floating staircases", "a classroom inside a giant tree", "a safe spell practice hall", "a hall of glowing lockers"],
-    objectives: ["help the class mural remember its colors", "organize runaway lesson cards", "find the missing bell chime", "prepare the kindness exam celebration"],
-    helpers: ["pencil sprite", "friendly hall monitor owl", "chalkboard dragon", "bookmark fairy"],
-    details: ["desks shuffle into helpful patterns", "chalk lines become arrows", "lockers hum cheerful clues", "stars sparkle over correct plans"],
+    settings: ["a classroom inside a giant tree", "a safe spell practice hall", "a hall of glowing lockers"],
+    objectives: ["organize runaway lesson cards", "find the missing bell chime", "prepare the kindness exam celebration"],
+    helpers: ["friendly hall monitor owl", "chalkboard dragon", "bookmark fairy"],
+    details: ["chalk lines become arrows", "lockers hum cheerful clues", "stars sparkle over correct plans"],
     avoid: "mean teachers, punishment, embarrassment, unsafe magic",
   },
   "Snack Escape": {
-    settings: ["a giant picnic blanket", "a storybook kitchen counter", "a cafeteria tray raceway", "a market basket maze"],
-    objectives: ["help a snack-sized hero reach the safe fruit parade", "roll a tiny supply cart away from the lunch line", "guide the picnic treats back to their cozy basket", "find the crumb trail to the safe snack clubhouse"],
-    helpers: ["blueberry scout", "toast crumb cartographer", "friendly napkin kite", "tiny spoon sled"],
-    details: ["giant footsteps thump like drums far away", "a napkin flutters like a sail", "crumbs make boulder-sized stepping stones", "a lunch bell rings in silly cartoon echoes"],
+    settings: ["a storybook kitchen counter", "a cafeteria tray raceway", "a market basket maze"],
+    objectives: ["roll a tiny supply cart away from the lunch line", "guide the picnic treats back to their cozy basket", "find the crumb trail to the safe snack clubhouse"],
+    helpers: ["toast crumb cartographer", "friendly napkin kite", "tiny spoon sled"],
+    details: ["a napkin flutters like a sail", "crumbs make boulder-sized stepping stones", "a lunch bell rings in silly cartoon echoes"],
     avoid: "cannibalism, horror, graphic eating, biting, chewing, injury, realistic danger, scary humans",
   },
   "Crystal Caverns": {
-    settings: ["a glowing cave of rainbow crystals", "a gem tunnel under a sleepy mountain", "a lantern-lit cavern classroom", "a crystal bridge above a quiet underground stream"],
-    objectives: ["restore the song of the crystal bells", "sort the color keys before the lanterns dim", "help a lost echo find its cave door", "repair the gem bridge for the festival parade"],
-    helpers: ["glow-worm guide", "crystal badger", "echo sprite", "lantern mole"],
-    details: ["crystals chime when clues match", "soft lights ripple across the stone", "tiny echoes repeat helpful words", "gem dust sparkles like safe confetti"],
+    settings: ["a gem tunnel under a sleepy mountain", "a lantern-lit cavern classroom", "a crystal bridge above a quiet underground stream"],
+    objectives: ["sort the color keys before the lanterns dim", "help a lost echo find its cave door", "repair the gem bridge for the festival parade"],
+    helpers: ["crystal badger", "echo sprite", "lantern mole"],
+    details: ["soft lights ripple across the stone", "tiny echoes repeat helpful words", "gem dust sparkles like safe confetti"],
     avoid: "cave-ins, darkness panic, realistic danger, injury",
   },
   "Clockwork City": {
-    settings: ["a city of friendly gears", "a clock tower market", "a brass bridge over a winding canal", "a robot parade workshop"],
-    objectives: ["restart the kindness clock", "help the parade robots find their rhythm", "sort the mixed-up gear tickets", "repair the bell that announces helpful ideas"],
-    helpers: ["clockwork pigeon", "robot baker", "gear librarian", "spring-powered squirrel"],
-    details: ["gears click in cheerful patterns", "steam puffs make cloud shapes", "brass signs flip toward clues", "tiny bells ding after brave choices"],
+    settings: ["a clock tower market", "a brass bridge over a winding canal", "a robot parade workshop"],
+    objectives: ["help the parade robots find their rhythm", "sort the mixed-up gear tickets", "repair the bell that announces helpful ideas"],
+    helpers: ["robot baker", "gear librarian", "spring-powered squirrel"],
+    details: ["steam puffs make cloud shapes", "brass signs flip toward clues", "tiny bells ding after brave choices"],
     avoid: "explosions, burns, dangerous machinery, injury",
   },
   "Jungle Ruins": {
-    settings: ["sunny ruins wrapped in vines", "a treehouse beside old puzzle stones", "a flower-covered temple courtyard", "a mossy staircase with friendly signs"],
-    objectives: ["match the mural leaves", "wake the garden fountain", "guide the festival animals to the safe courtyard", "return a sun tile to the kindness gate"],
-    helpers: ["toucan mapkeeper", "leaf sprite", "gentle capybara", "frog drummer"],
-    details: ["vines curl into arrows", "flowers open around good clues", "old stones glow softly", "butterflies carry tiny flags"],
+    settings: ["a treehouse beside old puzzle stones", "a flower-covered temple courtyard", "a mossy staircase with friendly signs"],
+    objectives: ["wake the garden fountain", "guide the festival animals to the safe courtyard", "return a sun tile to the kindness gate"],
+    helpers: ["leaf sprite", "gentle capybara", "frog drummer"],
+    details: ["flowers open around good clues", "old stones glow softly", "butterflies carry tiny flags"],
     avoid: "predator attacks, injury, scary ruins, traps that hurt people",
   },
   "Undersea Kingdom": {
-    settings: ["a pearl castle beneath calm waves", "a coral classroom", "a kelp garden maze", "a shell-lit town square"],
-    objectives: ["tune the shell bells", "help lantern fish find the parade route", "repair the coral gate", "return a missing pearl bookmark"],
-    helpers: ["sea turtle guide", "merfolk librarian", "puzzle crab", "lantern fish"],
-    details: ["bubbles carry clues upward", "coral windows glow softly", "seaweed points like arrows", "shells hum when choices are kind"],
+    settings: ["a coral classroom", "a kelp garden maze", "a shell-lit town square"],
+    objectives: ["help lantern fish find the parade route", "repair the coral gate", "return a missing pearl bookmark"],
+    helpers: ["merfolk librarian", "puzzle crab", "lantern fish"],
+    details: ["coral windows glow softly", "seaweed points like arrows", "shells hum when choices are kind"],
     avoid: "drowning, scary sea monsters, storms, injury",
   },
   "Moon Base Mystery": {
-    settings: ["a friendly moon base garden", "a rover garage under glass", "a crater observatory", "a moon market of floating stalls"],
-    objectives: ["find the missing rover key", "restart the constellation projector", "sort moon rocks for the science fair", "repair the beacon for visiting star friends"],
-    helpers: ["rover pup", "moon moth", "robot botanist", "star-map keeper"],
-    details: ["low gravity makes notebooks float", "buttons blink in moon colors", "crater dust sparkles softly", "stars seem to wink at clues"],
+    settings: ["a rover garage under glass", "a crater observatory", "a moon market of floating stalls"],
+    objectives: ["restart the constellation projector", "sort moon rocks for the science fair", "repair the beacon for visiting star friends"],
+    helpers: ["moon moth", "robot botanist", "star-map keeper"],
+    details: ["buttons blink in moon colors", "crater dust sparkles softly", "stars seem to wink at clues"],
     avoid: "oxygen danger, crashes, scary aliens, realistic space emergencies",
   },
   "Enchanted Library": {
-    settings: ["a library where books whisper politely", "a tower of floating shelves", "a reading room under a starry skylight", "a hallway of bookmark doors"],
-    objectives: ["return a runaway chapter", "help the index cards find their shelves", "wake the sleepy story lantern", "solve why the map book keeps sneezing glitter"],
-    helpers: ["bookmark fairy", "owl librarian", "book mouse", "talking magnifying glass"],
-    details: ["pages flutter into arrows", "ink glows around clues", "shelves slide gently aside", "bookmarks bow like tiny flags"],
+    settings: ["a tower of floating shelves", "a reading room under a starry skylight", "a hallway of bookmark doors"],
+    objectives: ["help the index cards find their shelves", "wake the sleepy story lantern", "solve why the map book keeps sneezing glitter"],
+    helpers: ["owl librarian", "book mouse", "talking magnifying glass"],
+    details: ["ink glows around clues", "shelves slide gently aside", "bookmarks bow like tiny flags"],
     avoid: "forbidden magic, scary books, punishment, horror",
   },
   "Candy Kingdom": {
-    settings: ["a gumdrop castle courtyard", "a peppermint bridge", "a cupcake village square", "a licorice-road garden"],
-    objectives: ["restore the festival sprinkles", "guide the cookie carts to the parade", "repair the candy clock", "find the missing recipe ribbon"],
-    helpers: ["marshmallow messenger", "jellybean scout", "peppermint pony", "cupcake mayor"],
-    details: ["everything is cartoon-sweet and not for eating anyone", "sugar crystals sparkle like stars", "candy signs wiggle toward clues", "frosting flowers bloom after kind choices"],
+    settings: ["a peppermint bridge", "a cupcake village square", "a licorice-road garden"],
+    objectives: ["guide the cookie carts to the parade", "repair the candy clock", "find the missing recipe ribbon"],
+    helpers: ["jellybean scout", "peppermint pony", "cupcake mayor"],
+    details: ["sugar crystals sparkle like stars", "candy signs wiggle toward clues", "frosting flowers bloom after kind choices"],
     avoid: "gross eating imagery, biting, chewing, stomach jokes, realistic danger",
   },
   "Dinosaur Valley": {
-    settings: ["a sunny valley of gentle dinosaurs", "a fossil library", "a fern-covered river bend", "a dino egg nursery with friendly signs"],
-    objectives: ["help the baby dinosaurs find the music trail", "sort fossil tiles for the museum", "repair the fern bridge", "return a lost footprint map"],
-    helpers: ["tiny triceratops", "fossil fairy", "gentle brontosaurus", "dino librarian"],
-    details: ["big footsteps sound like drums", "ferns wave toward clues", "fossils glow in safe patterns", "dinosaur friends rumble hello"],
+    settings: ["a fossil library", "a fern-covered river bend", "a dino egg nursery with friendly signs"],
+    objectives: ["sort fossil tiles for the museum", "repair the fern bridge", "return a lost footprint map"],
+    helpers: ["fossil fairy", "gentle brontosaurus", "dino librarian"],
+    details: ["ferns wave toward clues", "fossils glow in safe patterns", "dinosaur friends rumble hello"],
     avoid: "predator attacks, injury, scary chases, extinction danger",
   },
   "Miniature Backyard Quest": {
-    settings: ["a backyard where the hero is tiny", "a flowerpot village", "a garden hose river", "a birdhouse lookout tower"],
-    objectives: ["repair the acorn elevator", "help ladybugs organize the map parade", "find the missing button wheel", "guide the dew-drop lanterns home"],
-    helpers: ["ladybug scout", "button mouse", "friendly ant", "clover sprite"],
-    details: ["grass blades tower like trees", "dew drops sparkle like crystal balls", "pebbles become stepping stones", "petals unfold like maps"],
+    settings: ["a flowerpot village", "a garden hose river", "a birdhouse lookout tower"],
+    objectives: ["help ladybugs organize the map parade", "find the missing button wheel", "guide the dew-drop lanterns home"],
+    helpers: ["button mouse", "friendly ant", "clover sprite"],
+    details: ["dew drops sparkle like crystal balls", "pebbles become stepping stones", "petals unfold like maps"],
     avoid: "being eaten, scary insects, injury, realistic animal danger",
   },
   "Rainbow Railway": {
-    settings: ["a rainbow train station", "a cloud platform with glowing rails", "a ticket booth run by friendly sprites", "a bridge of colored light"],
-    objectives: ["sort the color tickets", "help the train reach the festival stop", "repair the whistle that calls helpful clues", "find the missing conductor badge"],
-    helpers: ["conductor fox", "ticket sprite", "cloud turtle", "paintbrush bird"],
-    details: ["rails glow one color at a time", "tickets flutter toward clues", "the train hums a cheerful tune", "clouds puff into safe platforms"],
+    settings: ["a cloud platform with glowing rails", "a ticket booth run by friendly sprites", "a bridge of colored light"],
+    objectives: ["help the train reach the festival stop", "repair the whistle that calls helpful clues", "find the missing conductor badge"],
+    helpers: ["ticket sprite", "cloud turtle", "paintbrush bird"],
+    details: ["tickets flutter toward clues", "the train hums a cheerful tune", "clouds puff into safe platforms"],
     avoid: "train crashes, falling danger, injury, scary speed",
   },
   "Pop Band Quest": {
-    settings: ["a glittering rehearsal studio", "a backstage maze before the big show", "a rooftop concert stage under paper lanterns", "a music-video set full of colorful props"],
-    objectives: ["help the crew find the missing chorus cue", "repair the glowing stage lights before showtime", "organize the dance cards for the final number", "bring the harmony badges back to the performance wall"],
-    helpers: ["stage manager sprite", "rhythm robot", "backup dancer fox", "sparkle-light technician"],
-    details: ["light sticks glow in safe rainbow patterns", "costume racks sparkle with storybook colors", "the beat board flashes cheerful clues", "fans are represented by friendly star-shaped lanterns"],
+    settings: ["a backstage maze before the big show", "a rooftop concert stage under paper lanterns", "a music-video set full of colorful props"],
+    objectives: ["repair the glowing stage lights before showtime", "organize the dance cards for the final number", "bring the harmony badges back to the performance wall"],
+    helpers: ["rhythm robot", "backup dancer fox", "sparkle-light technician"],
+    details: ["costume racks sparkle with storybook colors", "the beat board flashes cheerful clues", "fans are represented by friendly star-shaped lanterns"],
     avoid: "real celebrities, real music groups, romance, crushes, fame pressure, rivalry meanness, unsafe crowds, stage accidents",
   },
 } satisfies Record<string, GenreProfile>;
 
-export type ClassicQuestGenre = keyof typeof BASE_GENRE_PROFILES;
-export const CLASSIC_QUEST_GENRES = Object.keys(BASE_GENRE_PROFILES) as ClassicQuestGenre[];
-
 const SEASONAL_PROFILES = {
   "Winter Lights": {
-    settings: ["the snow arch at Pine Hollow", "a lantern bridge in Snowbell Valley", "the village of Blueberry Hill", "a snowy lodge beside Mirror Lake"],
-    objectives: ["bring color back to the northern lights", "wake the missing colors in the sky", "paint the winter sky with music"],
-    helpers: ["Pip", "Flurry", "Tumble", "Wisp"],
-    details: ["the icicles hum in the breeze", "a blue light ripples across the snow", "the falling snow sparkles like glass", "a tiny ice chime plays a single note"],
+    settings: ["a lantern bridge in Snowbell Valley", "the village of Blueberry Hill", "a snowy lodge beside Mirror Lake"],
+    objectives: ["wake the missing colors in the sky", "paint the winter sky with music"],
+    helpers: ["Flurry", "Tumble", "Wisp"],
+    details: ["a blue light ripples across the snow", "the falling snow sparkles like glass", "a tiny ice chime plays a single note"],
     avoid: "thin ice, unsafe cold, getting lost, dangerous weather, holiday traditions",
     direction: "Winter Lights is a winter nature story, independent of all holidays. The named helper is a white arctic fox in a teal scarf. Begin with blue northern lights and ice chimes. Visit a crystal cave and the hilltop observatory. Restore a colorful aurora through listening and cooperation.",
   },
   "Christmas Express": {
-    settings: ["Cinnamon Station", "the snowy station in Tinsel Town", "a Christmas market beside the tracks", "the pine-covered platform at Merrybrook"],
-    objectives: ["decorate the town Christmas tree together", "bring the village's handmade ornaments to the Christmas tree", "light up the town square for Christmas"],
-    helpers: ["Button", "Holly", "Biscuit", "Penny"],
-    details: ["a golden bell rings twice", "a red ribbon dances in the steam", "snow settles on a green wreath", "a paper star twirls in the window"],
+    settings: ["the snowy station in Tinsel Town", "a Christmas market beside the tracks", "the pine-covered platform at Merrybrook"],
+    objectives: ["bring the village's handmade ornaments to the Christmas tree", "light up the town square for Christmas"],
+    helpers: ["Holly", "Biscuit", "Penny"],
+    details: ["a red ribbon dances in the steam", "snow settles on a green wreath", "a paper star twirls in the window"],
     avoid: "danger on the tracks, gift pressure, assumptions about what families celebrate",
     direction: "Christmas Express is a secular community Christmas story about kindness and handmade decorations. The named helper is a robin conductor in a green cap. Travel on a red train to a craft workshop, across a snowy valley, then to a town tree. Include everyone without assuming that the reader celebrates Christmas. Keep characters and songs original.",
   },
 } satisfies Record<string, GenreProfile>;
-
-export type SeasonalGenre = keyof typeof SEASONAL_PROFILES;
-export type QuestGenre = ClassicQuestGenre | SeasonalGenre;
-
-export function isSeasonalGenre(genre: string): genre is SeasonalGenre {
-  return Object.hasOwn(SEASONAL_PROFILES, genre);
-}
 
 const GENRE_PROFILE_EXPANSIONS: Record<ClassicQuestGenre, Pick<GenreProfile, "settings" | "objectives" | "helpers" | "details">> = {
   Fantasy: {
@@ -388,10 +371,24 @@ function expandGenreProfiles(
   ) as Record<ClassicQuestGenre, GenreProfile>;
 }
 
-export const GENRE_PROFILES: Record<QuestGenre, GenreProfile> = {
+const additionalProfiles = {
   ...expandGenreProfiles(BASE_GENRE_PROFILES, GENRE_PROFILE_EXPANSIONS),
   ...SEASONAL_PROFILES,
 };
 
-export const QUEST_GENRES = Object.keys(GENRE_PROFILES) as QuestGenre[];
+export const GENRE_PROFILES = Object.fromEntries(
+  QUEST_GENRES.map(genre => {
+    const additional = additionalProfiles[genre];
+    const canonical = CANONICAL_OPENINGS[genre];
+    const profile: GenreProfile = {
+      ...additional,
+      settings: [canonical.setting, ...additional.settings],
+      objectives: [canonical.objective, ...additional.objectives],
+      helpers: [canonical.helpers, ...additional.helpers],
+      details: [canonical.detail, ...additional.details],
+    };
+    return [genre, profile];
+  }),
+) as Record<QuestGenre, GenreProfile>;
+
 export const ALLOWED_ADVENTURE_SEEDS = [SURPRISE_GENRE, ...QUEST_GENRES] as const;

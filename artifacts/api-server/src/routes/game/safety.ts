@@ -1,4 +1,4 @@
-import type { FallbackEnding, FallbackScene } from "./storyFallbacks.js";
+import type { FallbackEnding, FallbackScene } from "@workspace/quest-stories";
 
 const BANNED_WORDS = [
   "gore", "bloody", "bloodshed", "bleed", "bleeding", "stab", "stabbed",

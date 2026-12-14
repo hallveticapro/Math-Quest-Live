@@ -19,7 +19,7 @@ mock.method(openai.chat.completions, "create", async (body: { messages: Array<{ 
 });
 const { default: router } = await import("../src/routes/game/gameRoutes.js");
 const { createEpisodePlan } = await import("../src/routes/game/storyPrompt.js");
-const { buildGenreFallbackScene, buildGenreFallbackEnding, FALLBACK_SCENE, FALLBACK_ENDING } = await import("../src/routes/game/storyFallbacks.js");
+const { buildGenreFallbackScene, buildGenreFallbackEnding, FALLBACK_SCENE, FALLBACK_ENDING } = await import("@workspace/quest-stories");
 const app = express();
 app.use(express.json());
 app.use((req, _res, next) => {

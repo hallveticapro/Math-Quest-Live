@@ -6,7 +6,7 @@ import express from "express";
 import type {} from "pino-http";
 import { GENRE_PROFILES, QUEST_GENRES } from "../src/routes/game/storyData.js";
 import { createEpisodePlan } from "../src/routes/game/storyPrompt.js";
-import { buildGenreFallbackEnding, buildGenreFallbackScene } from "../src/routes/game/storyFallbacks.js";
+import { buildGenreFallbackEnding, buildGenreFallbackScene } from "@workspace/quest-stories";
 import { checkEndingSafety, checkStoryTurnSafety } from "../src/routes/game/safety.js";
 
 process.env.OPENAI_API_KEY = "";

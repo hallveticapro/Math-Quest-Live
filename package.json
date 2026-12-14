@@ -14,7 +14,7 @@
     "validate:images": "pnpm --filter @workspace/scripts exec tsx ../artifacts/api-server/src/images/validateImages.ts",
     "validate:quest-starts": "pnpm --filter @workspace/scripts exec tsx ../artifacts/api-server/src/routes/game/validateQuestStarts.ts",
     "test:smoke": "playwright test -c artifacts/mathquest-live/playwright.config.ts",
-    "test:unit": "pnpm --filter @workspace/scripts exec tsx --test --test-concurrency=1 ../artifacts/api-server/tests/*.test.ts ../artifacts/mathquest-live/tests/*/*.test.ts",
+    "test:unit": "pnpm --filter @workspace/scripts exec tsx --test --test-concurrency=1 ../artifacts/api-server/tests/*.test.ts ../artifacts/mathquest-live/tests/*/*.test.ts ../lib/quest-stories/tests/*.test.ts",
     "test": "pnpm run test:unit && pnpm run test:smoke"
   },
   "private": true,

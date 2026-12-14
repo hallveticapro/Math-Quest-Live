@@ -1,5 +1,5 @@
-import type { EpisodePlan } from "./storyPrompt.js";
-import { isSeasonalGenre, type ClassicQuestGenre } from "./storyData.js";
+import type { StoryPlan } from "./types.js";
+import { isSeasonalGenre, type ClassicQuestGenre } from "./genres.js";
 import { seasonalEnding, seasonalScene } from "./seasonalStories.js";
 
 export const FALLBACK_SCENE = {
@@ -11,14 +11,14 @@ export const FALLBACK_SCENE = {
     { id: "C", label: "Unfold the ribbon" },
   ],
   storySummary: "The hero begins an expedition to recover a missing piece.",
-  safetyRating: "kid_safe",
+  safetyRating: "kid_safe" as const,
 };
 
 export const FALLBACK_ENDING = {
   endingTitle: "A Place on the Map",
   endingText: "The missing piece settles into the expedition map. Every winding path now joins up.\n\nThe guide ties a bright ribbon around the hero's notebook. The journey is complete, and its discoveries belong to everyone who helped.",
   badge: "Bright Pathfinder",
-  safetyRating: "kid_safe",
+  safetyRating: "kid_safe" as const,
 };
 
 type WorldDetails = {
@@ -322,7 +322,7 @@ function beatAt(turn: number, maxTurns: number) {
   return BEATS[Math.round(((turn - 1) / (maxTurns - 1)) * (BEATS.length - 1))];
 }
 
-function storyContext(plan: EpisodePlan, heroName: string, genre: ClassicQuestGenre): StoryContext {
+function storyContext(plan: StoryPlan, heroName: string, genre: ClassicQuestGenre): StoryContext {
   const opening = plan.opening;
   return {
     hero: heroName,
@@ -334,7 +334,7 @@ function storyContext(plan: EpisodePlan, heroName: string, genre: ClassicQuestGe
 }
 
 export function buildGenreFallbackScene(
-  plan?: EpisodePlan,
+  plan?: StoryPlan,
   progress: FallbackProgress = { turn: 1, maxTurns: 8, heroName: "The hero" },
 ): typeof FALLBACK_SCENE {
   if (!plan?.opening) return FALLBACK_SCENE;
@@ -356,12 +356,12 @@ export function buildGenreFallbackScene(
     storyText: result + text,
     choices: beat.choices(context).map((label, index) => ({ id: ["A", "B", "C"][index], label })),
     storySummary: `${context.hero} is working to ${context.objective} in ${context.setting}. The expedition has reached ${beat.title.toLowerCase()}.`,
-    safetyRating: "kid_safe",
+    safetyRating: "kid_safe" as const,
   };
 }
 
 export function buildGenreFallbackEnding(
-  plan?: EpisodePlan,
+  plan?: StoryPlan,
   heroName = "The hero",
   chosenAction?: string,
 ): typeof FALLBACK_ENDING {
@@ -377,7 +377,7 @@ export function buildGenreFallbackEnding(
     endingTitle: "A Place on the Map",
     endingText: `${firstLine} The ${helper} opens the map to its last page. Together, they ${objective} in ${setting}.\n\n${world.celebration} The guide ties a ribbon around ${heroName}'s map. "We did it together!"\n\nThe next blank page can wait. Today belongs to everyone who helped.`,
     badge: world.badge,
-    safetyRating: "kid_safe",
+    safetyRating: "kid_safe" as const,
   };
 }
 

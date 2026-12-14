@@ -1,4 +1,5 @@
-import type { QuestOpening, SeasonalGenre } from "./storyData.js";
+import type { StoryOpening } from "./types.js";
+import type { SeasonalGenre } from "./genres.js";
 import type { FallbackEnding, FallbackProgress, FallbackScene } from "./storyFallbacks.js";
 
 type StoryCast = {
@@ -258,14 +259,21 @@ function consequence(beat: ReturnType<typeof chapter> | undefined, choice?: stri
   return beat?.paths.find(([label]) => label === choice)?.[1];
 }
 
+export function seasonalChapterIndex(genre: SeasonalGenre, turn: number, maxTurns: number): number {
+  let visible = 0;
+  for (const [index, beat] of stories[genre].entries()) {
+    if (beat.minimumLength <= maxTurns && ++visible === turn) return index;
+  }
+  throw new RangeError("The chapter is outside this quest");
+}
+
 export function seasonalScene(
   genre: SeasonalGenre,
-  opening: QuestOpening,
+  opening: StoryOpening,
   { heroName, maxTurns, turn, chosenAction }: FallbackProgress,
 ): FallbackScene {
-  const chapters = stories[genre].filter(beat => beat.minimumLength <= maxTurns);
-  const current = chapters[turn - 1];
-  const previous = consequence(chapters[turn - 2], chosenAction);
+  const current = stories[genre][seasonalChapterIndex(genre, turn, maxTurns)];
+  const previous = turn > 1 ? consequence(stories[genre][seasonalChapterIndex(genre, turn - 1, maxTurns)], chosenAction) : undefined;
   const text = current.text({
     hero: heroName, helper: opening.helpers, setting: opening.setting,
     detail: opening.detail,
@@ -281,7 +289,7 @@ export function seasonalScene(
 
 export function seasonalEnding(
   genre: SeasonalGenre,
-  { helpers: helper, objective }: QuestOpening,
+  { helpers: helper, objective }: StoryOpening,
   hero: string,
   chosenAction?: string,
 ): FallbackEnding {

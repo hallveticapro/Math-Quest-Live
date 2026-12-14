@@ -1,5 +1,5 @@
 import type { ImageMetadata } from "../../images/imageTypes.js";
-import type { FallbackEnding, FallbackScene } from "./storyFallbacks.js";
+import type { FallbackEnding, FallbackScene } from "@workspace/quest-stories";
 
 export type StoryTurnData = FallbackScene & {
   episodeId?: string;
