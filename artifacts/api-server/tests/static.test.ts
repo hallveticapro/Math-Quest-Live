@@ -62,6 +62,12 @@ for (const directoryMode of ["relative", "absolute"] as const) {
           "strict-origin-when-cross-origin",
         );
         assert.equal(response.headers.get("x-powered-by"), null);
+        const policy = response.headers.get("content-security-policy")?.split("; ");
+        assert.ok(policy?.includes("default-src 'self'"));
+        assert.ok(policy?.includes("script-src 'self'"));
+        assert.ok(policy?.includes("object-src 'none'"));
+        assert.ok(policy?.includes("base-uri 'none'"));
+        assert.equal(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
       }
       const asset = await fetch(`${origin}/assets/index-Ab3dEf9_.js`);
       assert.equal(asset.status, 200);
@@ -99,7 +105,7 @@ for (const directoryMode of ["relative", "absolute"] as const) {
     } finally {
       server.closeAllConnections();
       await new Promise<void>((resolve, reject) =>
-        server.close((error) => (error ? reject(error) : resolve())),
+        server.close((error?: Error) => (error ? reject(error) : resolve())),
       );
       await rm(fixture, { recursive: true, force: true });
       delete process.env.STATIC_DIR;

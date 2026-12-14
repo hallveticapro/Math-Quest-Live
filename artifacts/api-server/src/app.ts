@@ -70,6 +70,14 @@ if (process.env.NODE_ENV === "production") {
   const indexPath = path.join(staticDir, "index.html");
 
   if (fs.existsSync(indexPath)) {
+    app.use((_req, res, next) => {
+      res.setHeader(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'",
+      );
+      res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+      next();
+    });
     app.use(
       express.static(staticDir, {
         index: false,
