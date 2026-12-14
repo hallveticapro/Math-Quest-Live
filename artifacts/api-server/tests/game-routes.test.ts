@@ -3,6 +3,8 @@ import { EventEmitter } from "node:events";
 import { createServer } from "node:http";
 import { after, before, mock, test } from "node:test";
 import express from "express";
+import { PrepareGameStepResponse, ResolvePreparedGameStepResponse, StartGameResponse } from "@workspace/api-zod";
+import { readResponse } from "./readResponse.js";
 import type {} from "pino-http";
 import type { AddressInfo } from "node:net";
 
@@ -72,7 +74,8 @@ test("failed starts retain one usable episode each without exhausting capacity e
   for (let i = 0; i < 2; i += 1) {
     const response = await post("/start", common);
     assert.equal(response.status, 200);
-    const body = await response.json();
+    const body = await readResponse(response, StartGameResponse);
+    assert.ok(body.episodeId);
     assert.match(body.episodeId, /^episode_/);
     ids.add(body.episodeId);
     const plan = store.resolveEpisodePlan(common, body.episodeId);
@@ -85,7 +88,9 @@ test("failed starts retain one usable episode each without exhausting capacity e
   const calls = provider.mock.callCount();
   const response = await post("/start", common);
   assert.equal(response.status, 503);
-  assert.equal((await response.json()).error, "capacity_reached");
+  const failure = await response.json();
+  assert.ok(failure && typeof failure === "object" && "error" in failure);
+  assert.equal(failure.error, "capacity_reached");
   assert.equal(provider.mock.callCount(), calls);
 });
 
@@ -95,7 +100,7 @@ test("client admission rejects preparation without invoking the provider", async
   for (let i = 0; i < 2; i += 1) {
     const response = await post("/prepare", prepareBody);
     assert.equal(response.status, 200);
-    pendingIds.push((await response.json()).pendingId);
+    pendingIds.push((await readResponse(response, PrepareGameStepResponse)).pendingId);
   }
   assert.equal(provider.mock.callCount(), calls + 2);
   const rejected = await post("/prepare", prepareBody);
@@ -104,7 +109,7 @@ test("client admission rejects preparation without invoking the provider", async
   for (const pendingId of pendingIds) {
     const response = await post("/resolve", { pendingId });
     assert.equal(response.status, 200);
-    const body = await response.json();
+    const body = await readResponse(response, ResolvePreparedGameStepResponse);
     assert.equal(body.kind, "turn");
     assert.equal(body.data.choices.length, 3);
     assert.equal((await post("/resolve", { pendingId })).status, 404);
@@ -115,7 +120,7 @@ test("episode and global admission reject preparation without invoking the provi
   const calls = provider.mock.callCount();
   const response = await post("/prepare", { ...prepareBody, episodeId: "episode_shared" });
   assert.equal(response.status, 200);
-  const acceptedId = (await response.json()).pendingId;
+  const acceptedId = (await readResponse(response, PrepareGameStepResponse)).pendingId;
   const episodeRejected = await post("/prepare", { ...prepareBody, episodeId: "episode_shared" });
   assert.equal(episodeRejected.status, 429);
   assert.equal(provider.mock.callCount(), calls + 1);
@@ -157,6 +162,8 @@ test("a prepared scene can be claimed by only one simultaneous reader", { timeou
   const read = () => post("/resolve", { pendingId: accepted.pendingId });
   const responses = await Promise.all([read(), read()]);
   assert.deepEqual(responses.map(response => response.status).sort(), [200, 404]);
-  assert.equal((await responses.find(response => response.ok)!.json()).data.badge, "Conductor");
+  const resolved = await readResponse(responses.find(response => response.ok)!, ResolvePreparedGameStepResponse);
+  assert.equal(resolved.kind, "ending");
+  assert.equal(resolved.data.badge, "Conductor");
   assert.equal((await read()).status, 404);
 });

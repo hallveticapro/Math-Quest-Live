@@ -3,6 +3,8 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, mock, test } from "node:test";
 import express from "express";
+import { GetEndingResponse, TakeTurnResponse, StartGameResponse, PrepareGameStepResponse, ResolvePreparedGameStepResponse, type StoryTurnResponse, type EndingResponse } from "@workspace/api-zod";
+import { readResponse } from "./readResponse.js";
 import type {} from "pino-http";
 
 process.env.OPENAI_API_KEY = "isolated-test-key";
@@ -100,6 +102,9 @@ async function post(path: string, body: unknown) {
   });
 }
 
+async function generated(path: "start" | "turn" | "prepared turn"): Promise<StoryTurnResponse>;
+async function generated(path: "ending" | "prepared ending"): Promise<EndingResponse>;
+async function generated(path: "start" | "turn" | "ending" | "prepared turn" | "prepared ending"): Promise<StoryTurnResponse | EndingResponse>;
 async function generated(
   path: "start" | "turn" | "ending" | "prepared turn" | "prepared ending",
 ) {
@@ -111,11 +116,13 @@ async function generated(
     prepared ? { ...body, kind: isEnding ? "ending" : "turn" } : body,
   );
   assert.equal(response.status, 200, path);
-  const result = await response.json();
-  if (!prepared) return result;
+  if (!prepared) return isEnding
+    ? readResponse(response, GetEndingResponse)
+    : readResponse(response, path === "start" ? StartGameResponse : TakeTurnResponse);
+  const result = await readResponse(response, PrepareGameStepResponse);
   const resolved = await post("/resolve", { pendingId: result.pendingId });
   assert.equal(resolved.status, 200, path);
-  const step = await resolved.json();
+  const step = await readResponse(resolved, ResolvePreparedGameStepResponse);
   assert.equal(step.kind, isEnding ? "ending" : "turn");
   assert.equal(step.turn, isEnding ? 8 : 2);
   assert.equal(
@@ -141,7 +148,7 @@ test("valid provider scenes and endings reach each public generation flow", asyn
     const result = await generated(route);
     assert.equal(provider.mock.callCount(), calls + 1, route);
     for (const [key, value] of Object.entries(expected))
-      assert.deepEqual(result[key], value, `${route} ${key}`);
+      assert.deepEqual(Reflect.get(result, key), value, `${route} ${key}`);
   }
 });
 
@@ -158,8 +165,10 @@ test("the model supplies story copy only, including inside each action", async (
     providerText = JSON.stringify({ ...expected, ...extraFields, choices });
     const result = await generated(route);
     if (route === "start") {
+      assert.ok("episodeId" in result && result.episodeId);
       assert.match(result.episodeId, /^episode_[0-9a-f-]{36}$/);
       delete result.episodeId;
+      assert.ok("bookOpening" in result && result.bookOpening);
       assert.deepEqual(Object.keys(result.bookOpening).sort(), ["detail", "helpers", "objective", "setting"]);
       assert.ok(!JSON.stringify(result.bookOpening).includes("UNPUBLISHED_MODEL_FIELD"));
       delete result.bookOpening;
@@ -416,12 +425,14 @@ test("maximum valid story fields still reach generation instead of rejecting the
   const calls = provider.mock.callCount();
   const direct = await post("/turn", boundary);
   assert.equal(direct.status, 200);
-  assert.equal((await direct.json()).sceneTitle, scene.sceneTitle);
+  assert.equal((await readResponse(direct, TakeTurnResponse)).sceneTitle, scene.sceneTitle);
   const prepared = await post("/prepare", { ...boundary, kind: "turn" });
   assert.equal(prepared.status, 200);
-  const { pendingId } = await prepared.json();
+  const { pendingId } = await readResponse(prepared, PrepareGameStepResponse);
   const resolved = await post("/resolve", { pendingId });
   assert.equal(resolved.status, 200);
-  assert.equal((await resolved.json()).data.sceneTitle, scene.sceneTitle);
+  const step = await readResponse(resolved, ResolvePreparedGameStepResponse);
+  assert.equal(step.kind, "turn");
+  assert.equal(step.data.sceneTitle, scene.sceneTitle);
   assert.equal(provider.mock.callCount(), calls + 2);
 });

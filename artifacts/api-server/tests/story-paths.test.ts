@@ -3,6 +3,8 @@ import { createServer } from "node:http";
 import { after, afterEach, before, mock, test } from "node:test";
 import type { AddressInfo } from "node:net";
 import express from "express";
+import { GetEndingResponse, TakeTurnResponse, PrepareGameStepResponse, ResolvePreparedGameStepResponse } from "@workspace/api-zod";
+import { readResponse } from "./readResponse.js";
 import type {} from "pino-http";
 
 process.env.OPENAI_API_KEY = "isolated-test-key";
@@ -48,17 +50,19 @@ const common = {
   turn: 2, storySummary: "The lantern leads to the garden.", storyHistory: "The hero found the lantern.",
   chosenAction: "Follow the bright path", mathResult: "The student solved the challenge.", mathSolved: 8,
 };
-async function post(path: string, body: object) {
+async function post<T>(path: string, body: object, schema: { parse(value: unknown): T }) {
   const response = await fetch(url + path, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
   assert.equal(response.status, 200);
-  return response.json();
+  return readResponse(response, schema);
 }
 async function step(kind: "turn" | "ending", prepared: boolean) {
-  if (!prepared) return post("/" + kind, common);
-  const handle = await post("/prepare", { ...common, kind });
-  const result = await post("/resolve", { pendingId: handle.pendingId });
+  if (!prepared) return kind === "ending"
+    ? post("/ending", common, GetEndingResponse)
+    : post("/turn", common, TakeTurnResponse);
+  const handle = await post("/prepare", { ...common, kind }, PrepareGameStepResponse);
+  const result = await post("/resolve", { pendingId: handle.pendingId }, ResolvePreparedGameStepResponse);
   assert.equal(result.kind, kind);
   assert.equal(result.turn, common.turn);
   return result.data;

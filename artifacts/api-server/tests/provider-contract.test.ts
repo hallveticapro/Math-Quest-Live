@@ -5,6 +5,8 @@ import type { AddressInfo } from "node:net";
 import { after, before, mock, test } from "node:test";
 import { inspect, promisify } from "node:util";
 import express from "express";
+import { StartGameResponse } from "@workspace/api-zod";
+import { readResponse } from "./readResponse.js";
 import type {} from "pino-http";
 
 const syntheticKey = "sk-test-local-provider-contract";
@@ -173,11 +175,12 @@ async function start(adventureSeed: "Winter Lights" | "Christmas Express") {
     }),
   });
   assert.equal(response.status, 200);
-  return response.json();
+  return readResponse(response, StartGameResponse);
 }
 
 function assertPlayable(body: Awaited<ReturnType<typeof start>>) {
   assert.equal(body.safetyRating, "kid_safe");
+  assert.ok(body.episodeId);
   assert.match(body.episodeId, /^episode_/);
   assert.ok(body.sceneTitle.length > 0);
   assert.ok(body.storyText.length > 0);
@@ -240,7 +243,7 @@ test("the real SDK sends the supported story and image contracts and returns a r
     },
   );
   assert.match(String(imageRequest.body.prompt), /Astra/);
-  assert.equal(body.image.status, "ready");
+  assert.ok(body.image?.status === "ready");
   assert.match(body.image.url, /^\/api\/images\/img_/);
   const image = await fetch(`${gameOrigin}${body.image.url}`);
   assert.equal(image.status, 200);
