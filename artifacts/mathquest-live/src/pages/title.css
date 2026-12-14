@@ -102,9 +102,9 @@
 }
 .quest-action:active { transform: translateY(3px); }
 .quick-dialog {
-  gap: 1.375rem;
-  max-width: 31rem;
-  padding: 1.75rem;
+  gap: 1.05rem;
+  max-width: 36rem;
+  padding: 1.5rem 1.7rem;
 }
 .quick-dialog legend {
   display: flex;
@@ -116,7 +116,7 @@
 }
 .quick-dialog legend svg { color: var(--mq-secondary); width: 1.2rem; }
 .quick-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .6rem; }
-.quick-length { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.quick-length, .quick-worlds { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .quick-option {
   display: grid;
   position: relative;
@@ -193,6 +193,66 @@
   .quick-option svg { right: .25rem; top: .5rem; width: .9rem; }
   .quick-dialog .quest-action { padding-inline: .4rem; font-size: 1rem; }
   .quick-length { gap: .375rem; }
+}
+.winter-stories {
+  position:absolute;
+  display:flex;
+  align-items:center;
+  gap:.55rem;
+  left:max(1rem,env(safe-area-inset-left));
+  top:max(1rem,env(safe-area-inset-top));
+  padding:.56rem 1rem .56rem .8rem;
+  min-height:2.875rem;
+  border:1.5px solid #a7ebff;
+  background:linear-gradient(#155283eb,#142f60f2);
+  border-radius:3rem;
+  box-shadow:0 3px 0 #050e2866,inset 0 1px 0 #ffffff30;
+  color:#f0fdff;
+  font-weight:900;
+  line-height:1.1;
+}
+.winter-stories svg {color:#aef2ff;width:1.4rem;}
+.winter-stories:hover {filter:brightness(1.18);}
+.quick-worlds .quick-world {
+  padding:0;
+  grid-template-rows:auto 1fr;
+  overflow:hidden;
+  text-align:center;
+}
+.quick-world img {width:100%;aspect-ratio:2.4;object-fit:cover;}
+.quick-world strong {margin:auto;padding:.5rem .16rem;text-wrap:balance;font-size:1rem;}
+.quick-worlds .quick-world svg {
+  right:.35rem;
+  top:.35rem;
+  width:1.45rem;
+  height:1.45rem;
+  padding:.18rem;
+  stroke-width:3;
+  border-radius:50%;
+  color:#362007;
+  background:var(--mq-heading);
+}
+@media(max-width:520px) {
+  .quick-worlds {gap:.38rem;}
+  .quick-world strong {font-size:.94rem;line-height:1.14;max-width:7rem;padding-block:.44rem;}
+  .quick-world img {aspect-ratio:1.78;}
+  .quick-dialog legend {margin-bottom:.38rem;font-size:1rem;}
+}
+@media(max-width:355px) {
+  .quick-dialog {padding-inline:.85rem;}
+  .quick-world strong {font-size:.825rem;}
+  .winter-stories {font-size:.85rem;gap:.32rem;padding:.48rem .7rem;}
+}
+@media(max-height:810px) {
+  .quick-dialog {gap:.78rem;padding-block:1.1rem 1.25rem;}
+  .quick-dialog .quick-option:not(.quick-world) {padding-block:.55rem;}
+  .quick-dialog legend {margin-bottom:.36rem;}
+}
+@media(max-height:690px) {
+  .quick-dialog {gap:.62rem;}
+  .quick-dialog .quest-action {min-height:2.95rem;}
+  .quick-dialog .quick-world img {height:2.9rem;}
+  .quick-dialog .quick-option:not(.quick-world) {padding-block:.42rem;}
 }
 .quick-option:focus-visible, .pick-option:focus-visible {
   outline: 3px solid var(--mq-secondary);

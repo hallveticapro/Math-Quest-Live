@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { BookOpen, Dices, Feather, Sparkles, Volume2, VolumeX, Zap } from "lucide-react";
+import { useRef, useState } from "react";
+import { BookOpen, Check, Compass, Dices, Feather, Snowflake, Sparkles, Volume2, VolumeX, Zap } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -12,16 +12,23 @@ import { DIFFICULTY_OPTIONS } from "../math/floridaBestMath";
 import { playClick } from "../lib/sounds";
 import { DEFAULT_QUEST_LENGTH, QUEST_LENGTH_OPTIONS } from "../questLengths";
 import { ChallengeChoices } from "../components/ChallengeChoices";
+import { QUICK_WORLDS, SURPRISE_GENRE, type QuickWorld } from "../adventureOptions";
+import { genreSlug, worldArt } from "../sceneArt";
 import "./title.css";
 
 type TitleScreenProps = {
   onBegin: () => void;
-  onQuickStart: (difficulty: string, maxTurns: number) => void;
+  onQuickStart: (difficulty: string, maxTurns: number, world: QuickWorld) => void;
   muted: boolean;
   onMuteChange: (muted: boolean) => void;
 };
 
 export function TitleScreen({ onBegin, onQuickStart, muted, onMuteChange }: TitleScreenProps) {
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [world, setWorld] = useState<QuickWorld>(SURPRISE_GENRE);
+  const shortcut = useRef<HTMLButtonElement>(null);
+  const openedFromShortcut = useRef(false);
+  const month = new Date().getMonth();
   const [level, setLevel] = useState(DIFFICULTY_OPTIONS[1].value);
   const [length, setLength] = useState(DEFAULT_QUEST_LENGTH.maxTurns);
 
@@ -34,6 +41,17 @@ export function TitleScreen({ onBegin, onQuickStart, muted, onMuteChange }: Titl
       <div className="fireflies" aria-hidden="true">
         <i /><i /><i /><i /><i /><i /><i /><i />
       </div>
+      {(month >= 10 || month <= 1) && (
+        <button className="mq-focus winter-stories" ref={shortcut} aria-haspopup="dialog"
+          data-testid="button-winter-stories" onClick={() => {
+            playClick();
+            openedFromShortcut.current = true;
+            setWorld("Winter Lights");
+            setQuickOpen(true);
+          }}>
+          <Snowflake aria-hidden="true" /> Winter Stories
+        </button>
+      )}
       <button
         className="mq-focus home-audio"
         aria-label={muted ? "Turn on sound" : "Mute all sound"}
@@ -54,22 +72,46 @@ export function TitleScreen({ onBegin, onQuickStart, muted, onMuteChange }: Titl
             <Feather aria-hidden="true" />
             Begin Quest
           </button>
-          <Dialog>
+          <Dialog open={quickOpen} onOpenChange={setQuickOpen}>
             <DialogTrigger asChild>
-              <button className="mq-focus quest-action quest-action-blue" onClick={playClick} data-testid="button-quick-start">
+              <button className="mq-focus quest-action quest-action-blue" onClick={() => {
+                playClick();
+                openedFromShortcut.current = false;
+                setWorld(SURPRISE_GENRE);
+              }} data-testid="button-quick-start">
                 <Zap aria-hidden="true" />
                 Quick Start
               </button>
             </DialogTrigger>
-            <DialogContent className="quick-dialog">
+            <DialogContent className="quick-dialog" onCloseAutoFocus={event => {
+              if (openedFromShortcut.current && shortcut.current) {
+                event.preventDefault();
+                shortcut.current.focus();
+              }
+            }}>
               <DialogHeader>
                 <DialogTitle className="rs-title flex items-center gap-2 text-3xl">
                   <Zap aria-hidden="true" /> Quick Start
                 </DialogTitle>
                 <DialogDescription>
-                  Choose your math and quest length. We'll surprise you with a hero and a world.
+                  Choose a story, level and length.
                 </DialogDescription>
               </DialogHeader>
+              <fieldset>
+                <legend><Compass aria-hidden="true" /> Story World</legend>
+                <div className="quick-options quick-worlds">
+                  {QUICK_WORLDS.map(option => (
+                    <button key={option} className="mq-focus quick-option quick-world"
+                      aria-pressed={world === option}
+                      data-testid={`button-quick-world-${genreSlug(option)}`}
+                      onClick={() => { playClick(); setWorld(option); }}>
+                      <img alt="" src={option === SURPRISE_GENRE ? "/images/worlds/surprise.webp" : worldArt(option, "small")} />
+                      <strong>{option}</strong>
+                      {world === option && <Check aria-hidden="true" />}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
               <fieldset>
                 <legend><Sparkles aria-hidden="true" /> Challenge Level</legend>
                 <ChallengeChoices level={level} onSelect={setLevel} prefix="quick-start" />
@@ -89,7 +131,7 @@ export function TitleScreen({ onBegin, onQuickStart, muted, onMuteChange }: Titl
                 </div>
               </fieldset>
               <button className="mq-focus quest-action quest-action-gold"
-                onClick={() => onQuickStart(level, length)}
+                onClick={() => onQuickStart(level, length, world)}
                 data-testid="button-randomize-hero-begin">
                 <Dices aria-hidden="true" /> Randomize Hero and Begin
               </button>

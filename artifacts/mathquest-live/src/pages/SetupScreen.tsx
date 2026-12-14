@@ -11,7 +11,8 @@ import { DEFAULT_QUEST_LENGTH, QUEST_LENGTH_OPTIONS } from "../questLengths";
 import { resetScrollForTransition } from "../lib/scroll";
 import { playClick } from "../lib/sounds";
 import { ColorChoices } from "../components/ColorChoices";
-import { genreSlug, HeroPortrait, WorldThumbnail } from "../components/QuestArt";
+import { genreSlug } from "../sceneArt";
+import { HeroPortrait, WorldThumbnail } from "../components/QuestArt";
 import {
   HERO_ANCESTRIES, HERO_ANCESTRY_DESCRIPTIONS, HERO_CLASS_DESCRIPTIONS, HERO_CLASSES,
   HERO_NAMES, HERO_PRONOUNS, QUEST_GENRES, SURPRISE_GENRE, pickConcreteGenre,

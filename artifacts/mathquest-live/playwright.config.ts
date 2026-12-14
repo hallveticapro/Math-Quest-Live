@@ -1,22 +1,33 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
+
+const externalServer = process.env.PLAYWRIGHT_BASE_URL;
+const baseURL = externalServer ?? "http://127.0.0.1:18569";
 
 export default defineConfig({
   testDir: "./tests",
-  testMatch: "**/*.spec.ts",
+  testMatch: externalServer ? "**/*.spec.ts" : ["**/*.spec.ts", "**/*.journey.ts"],
   timeout: 120_000,
   workers: 1,
   expect: { timeout: 20_000 },
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:18567",
+    baseURL,
     trace: "retain-on-failure",
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
   ],
-  webServer: process.env.PLAYWRIGHT_BASE_URL ? undefined : {
-    command: "pnpm --filter @workspace/mathquest-live run dev -- --host 127.0.0.1",
-    url: "http://127.0.0.1:18567",
-    reuseExistingServer: !process.env.CI,
+  webServer: externalServer ? undefined : {
+    cwd: fileURLToPath(new URL("../..", import.meta.url)),
+    command: "pnpm --filter @workspace/api-server --filter @workspace/mathquest-live run build && pnpm run start",
+    env: {
+      PORT: "18569",
+      NODE_ENV: "production",
+      OPENAI_API_KEY: "",
+      ENABLE_IMAGE_GENERATION: "false",
+      STATIC_DIR: "artifacts/mathquest-live/dist/public",
+    },
+    url: baseURL,
     timeout: 120_000,
   },
 });

@@ -1,17 +1,24 @@
 import {
-  CONCRETE_QUEST_GENRES,
+  CLASSIC_QUEST_GENRES,
   HERO_ANCESTRIES,
   HERO_CLASSES,
   HERO_NAMES,
   HERO_PRONOUNS,
+  SURPRISE_GENRE,
+  type QuickWorld,
+  type SeasonalGenre,
 } from "./adventureOptions";
 import {
   COLOR_SCHEMES,
-  DEFAULT_COLOR_SCHEME_ID,
   type ColorSchemeId,
 } from "./colorSchemes";
 import { QUEST_LENGTH_OPTIONS } from "./questLengths";
 import type { Hero } from "./types";
+
+const seasonalPalette: Record<SeasonalGenre, ColorSchemeId> = {
+  "Winter Lights": "oceanDepths",
+  "Christmas Express": "emeraldForest",
+};
 
 export type QuickStartSession = {
   hero: Hero;
@@ -31,6 +38,7 @@ export function buildQuickStartSession(
   difficulty: string,
   maxTurns: number,
   previous?: QuickStartSession | null,
+  world: QuickWorld = SURPRISE_GENRE,
 ): QuickStartSession {
   const previousPair = previous
     ? `${previous.hero.ancestry}|${previous.hero.className}`
@@ -44,14 +52,13 @@ export function buildQuickStartSession(
   const questLength =
     QUEST_LENGTH_OPTIONS.find((option) => option.maxTurns === maxTurns) ??
     QUEST_LENGTH_OPTIONS[1];
-  const adventureSeed = pickRandom(
-    CONCRETE_QUEST_GENRES,
+  const adventureSeed = world === SURPRISE_GENRE ? pickRandom(
+    CLASSIC_QUEST_GENRES,
     (option) => option === previous?.adventureSeed,
-  );
-  const colorScheme = pickRandom(
-    COLOR_SCHEMES,
-    (option) => option.id === previous?.colorSchemeId,
-  );
+  ) : world;
+  const colorSchemeId = world === SURPRISE_GENRE
+    ? pickRandom(COLOR_SCHEMES, option => option.id === previous?.colorSchemeId).id
+    : seasonalPalette[world];
 
   return {
     hero: {
@@ -63,6 +70,6 @@ export function buildQuickStartSession(
     difficulty,
     adventureSeed,
     maxTurns: questLength.maxTurns,
-    colorSchemeId: colorScheme?.id ?? DEFAULT_COLOR_SCHEME_ID,
+    colorSchemeId,
   };
 }

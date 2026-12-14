@@ -100,8 +100,7 @@ export const HERO_CLASS_DESCRIPTIONS: Record<string, string> = {
 
 export const SURPRISE_GENRE = "Surprise Me!";
 
-export const QUEST_GENRES = [
-  SURPRISE_GENRE,
+export const CLASSIC_QUEST_GENRES = [
   "Fantasy",
   "Space Adventure",
   "Mystery",
@@ -128,13 +127,19 @@ export const QUEST_GENRES = [
   "Pop Band Quest",
 ];
 
-export const CONCRETE_QUEST_GENRES = QUEST_GENRES.filter(
-  (genre) => genre !== SURPRISE_GENRE,
-);
+export const SEASONAL_QUEST_GENRES = ["Winter Lights", "Christmas Express"] as const;
+export type SeasonalGenre = (typeof SEASONAL_QUEST_GENRES)[number];
+export const QUICK_WORLDS = [SURPRISE_GENRE, ...SEASONAL_QUEST_GENRES] as const;
+export type QuickWorld = (typeof QUICK_WORLDS)[number];
+export const QUEST_GENRES = [...QUICK_WORLDS, ...CLASSIC_QUEST_GENRES];
+
+export function isSeasonalGenre(genre: string): genre is SeasonalGenre {
+  return SEASONAL_QUEST_GENRES.some(option => option === genre);
+}
 
 export function pickConcreteGenre(selectedGenre: string) {
-  if (selectedGenre !== SURPRISE_GENRE && CONCRETE_QUEST_GENRES.includes(selectedGenre)) {
+  if (selectedGenre !== SURPRISE_GENRE && QUEST_GENRES.includes(selectedGenre)) {
     return selectedGenre;
   }
-  return CONCRETE_QUEST_GENRES[Math.floor(Math.random() * CONCRETE_QUEST_GENRES.length)];
+  return CLASSIC_QUEST_GENRES[Math.floor(Math.random() * CLASSIC_QUEST_GENRES.length)];
 }

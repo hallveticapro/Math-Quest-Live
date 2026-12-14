@@ -12,7 +12,7 @@
   position: fixed;
   z-index: -1;
   inset: 0;
-  background: linear-gradient(color-mix(in srgb,var(--mq-background) 66%,transparent),color-mix(in srgb,var(--mq-background) 77%,transparent)), url("/images/moonrise.webp") center / cover;
+  background: linear-gradient(color-mix(in srgb,var(--mq-background) 66%,transparent),color-mix(in srgb,var(--mq-background) 77%,transparent)), var(--panorama,url("/images/moonrise.webp")) center / cover;
 }
 .quest-toolbar,.quest-tools,.quest-brand,.quiet-action,.accent-line,.hero-check,.swatches,.step-strip,.step-trail,.level-stars,.setup-actions {
   display:flex;
@@ -86,6 +86,7 @@
   background-image:url("/images/worlds/atlas.webp");
   background-size:400% 600%;
 }
+.world-tile.seasonal-tile {object-fit:cover;background:none;}
 .mystery-tile {background:var(--mq-button-hover);color:var(--mq-heading);}
 .setup-book {
   --gutter:clamp(1.35rem,3.2vw,2.6rem);
@@ -256,6 +257,6 @@
 }
 @media (max-aspect-ratio: 4/5) {
   .quest-shell::before {
-    background-image:linear-gradient(color-mix(in srgb,var(--mq-background) 62%,transparent),color-mix(in srgb,var(--mq-background) 76%,transparent)),url("/images/moonrise-portrait.webp");
+    background-image:linear-gradient(color-mix(in srgb,var(--mq-background) 62%,transparent),color-mix(in srgb,var(--mq-background) 76%,transparent)),var(--panorama,url("/images/moonrise-portrait.webp"));
   }
 }

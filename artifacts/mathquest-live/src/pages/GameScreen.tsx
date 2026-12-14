@@ -6,6 +6,7 @@ import {
 import type { GameState } from "../types";
 import type { MathProblem } from "../mathEngine";
 import { playClick, playCorrect } from "../lib/sounds";
+import { sceneArt } from "../sceneArt";
 import { SceneImage } from "../components/SceneImage";
 import { ReadStory } from "../components/ReadStory";
 import { HeroPortrait } from "../components/QuestArt";
@@ -140,7 +141,7 @@ function QuestHeader({ state, topControls, onExitToTitle }: Pick<GameScreenProps
 function StoryPage({ state, onChoiceSelect }: Pick<GameScreenProps, "state" | "onChoiceSelect">) {
   return <article className="quest-panel story-page page-arrive">
     <div className="story-spread">
-      <SceneImage image={state.illustration} genre={state.adventureSeed} />
+      <SceneImage image={state.illustration} fallback={sceneArt(state.adventureSeed, state.turn, state.maxTurns)} />
       <div className="story-copy">
         <div className="story-tools">
           <span className="chapter-label">
@@ -259,7 +260,7 @@ export function GameScreen({ state, onChoiceSelect, onMathAnswer, onExitToTitle,
     resetScrollForTransition();
   }, [state.isLoading, state.turn, problem]);
   return (
-    <main className="quest-shell game-screen">
+    <main className="quest-shell game-screen" data-world={state.adventureSeed}>
       <QuestHeader state={state} topControls={topControls} onExitToTitle={onExitToTitle} />
       <div className="game-stage" ref={currentPage}>
         {state.isLoading ? <LoadingPage kind={kind} /> :

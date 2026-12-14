@@ -2,6 +2,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { BookOpen, RefreshCw, UserRoundPlus } from "lucide-react";
 import type { GameState } from "../types";
 import { playFanfare } from "../lib/sounds";
+import { isSeasonalGenre } from "../adventureOptions";
+import { sceneArt, worldArt } from "../sceneArt";
 import { SceneImage } from "../components/SceneImage";
 import { ReadStory } from "../components/ReadStory";
 import { getQuestLengthByTurns } from "../questLengths";
@@ -18,7 +20,7 @@ interface EndingScreenProps {
 
 export function EndingScreen({ state, onPlayAgain, onNewHero, topControls }: EndingScreenProps) {
   const { endingTitle, endingText, badge, mathSolved, hero, illustration,
-    difficulty, maxTurns, practicedSkills } = state;
+    difficulty, maxTurns, practicedSkills, adventureSeed } = state;
   const title = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -29,23 +31,23 @@ export function EndingScreen({ state, onPlayAgain, onNewHero, topControls }: End
   }, []);
 
   return (
-    <main className="quest-shell ending-screen">
+    <main className="quest-shell ending-screen" data-world={adventureSeed}>
       <header className="quest-toolbar">
         <div className="quest-brand"><BookOpen aria-hidden="true" /> MathQuest</div>
         <div className="quest-tools">{topControls}</div>
       </header>
       <article className="quest-panel ending-page page-arrive">
         <div className="ending-header">
-          <img alt="" src="/images/reward.webp" />
+          <img alt="" src={isSeasonalGenre(adventureSeed) ? worldArt(adventureSeed, "badge") : "/images/reward.webp"} />
           <div>
             <span className="chapter-label">Quest complete</span>
             <h1 ref={title} tabIndex={-1}>{endingTitle}</h1>
-            <p className="ending-reward">{hero.name} earned the {badge}!</p>
+            <p className="ending-reward">{hero.name} earned the {badge}{/\bbadge$/i.test(badge) ? "" : " badge"}!</p>
           </div>
         </div>
         <div className="ending-story">
-          <SceneImage image={illustration} />
-          <p className="quest-prose">{endingText}</p>
+          <SceneImage image={illustration} fallback={sceneArt(adventureSeed, state.turn, maxTurns, true)} />
+          <div className="quest-prose">{endingText.split(/\n\s*\n/).map((paragraph, i) => <p key={i}>{paragraph}</p>)}</div>
         </div>
         <section aria-label="Quest Summary">
           <div className="summary-line">

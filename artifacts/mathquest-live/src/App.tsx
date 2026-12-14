@@ -31,6 +31,7 @@ import {
 import { backgroundMusicManager } from "./lib/musicManager";
 import { QuestRequests } from "./lib/questRequests";
 
+import type { QuickWorld } from "./adventureOptions";
 import { TitleScreen } from "./pages/TitleScreen";
 import { SetupScreen } from "./pages/SetupScreen";
 import { GameScreen } from "./pages/GameScreen";
@@ -352,12 +353,13 @@ function GameApp() {
       });
   };
 
-  const handleQuickStart = (difficulty: string, maxTurns: number) => {
+  const handleQuickStart = (difficulty: string, maxTurns: number, world: QuickWorld) => {
     if (startLockRef.current) return;
     const session = buildQuickStartSession(
       difficulty,
       maxTurns,
       lastQuickStartRef.current,
+      world,
     );
     lastQuickStartRef.current = session;
     applyColorScheme(session.colorSchemeId);

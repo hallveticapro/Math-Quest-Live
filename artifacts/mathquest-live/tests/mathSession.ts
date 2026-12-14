@@ -13,7 +13,7 @@ export function resetMath(page: Page) {
   mathSessions.set(page, { signatures: new Set(), groups: new Set(), domains: [], answerIndex: 0, seed: 7462 });
 }
 
-export async function selectAction(page: Page, repeat = false) {
+export async function selectAction(page: Page, repeat = false, choice: "A" | "B" | "C" = "A") {
   if (!mathSessions.has(page)) resetMath(page);
   const session = mathSessions.get(page)!;
   const seed = session.seed++;
@@ -35,7 +35,8 @@ export async function selectAction(page: Page, repeat = false) {
   session.groups.add(problem.varietyGroup);
   session.domains = [...session.domains.filter(domain => domain !== problem.domain), problem.domain].slice(-2);
   session.answerIndex = problem.choices.indexOf(problem.correctAnswer);
-  await page.getByTestId("button-choice-A").evaluate((element, seed) => {
+  const action = page.getByTestId(`button-choice-${choice}`);
+  await action.evaluate((element, seed) => {
     element.addEventListener("click", () => {
       let state = seed;
       const original = Math.random;
@@ -48,8 +49,8 @@ export async function selectAction(page: Page, repeat = false) {
       setTimeout(() => { Math.random = original; }, 0);
     }, { capture: true, once: true });
   }, seed);
-  if (repeat) await page.getByTestId("button-choice-A").dblclick();
-  else await page.getByTestId("button-choice-A").click();
+  if (repeat) await action.dblclick();
+  else await action.click();
   return problem;
 }
 
