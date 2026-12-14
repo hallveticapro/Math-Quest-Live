@@ -85,3 +85,16 @@ for (const [label, image] of [
     expect(requests).toEqual([]);
   });
 }
+
+test("a page without an illustration uses the full reading column", async ({ page }) => {
+  await page.route("**/images/worlds/winter-lights.webp", route => route.abort());
+  const art = await openIllustration(page, null);
+  await expect(art).toHaveCount(0);
+  for (const width of [1280, 990, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    const story = await page.locator(".story-spread").boundingBox();
+    const text = await page.locator(".story-copy").boundingBox();
+    expect(text!.width, `reading column at ${width}`).toBeCloseTo(story!.width, 0);
+    await expect(page.getByTestId("button-choice-C")).toBeEnabled();
+  }
+});
