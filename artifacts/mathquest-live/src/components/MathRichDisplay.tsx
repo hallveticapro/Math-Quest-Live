@@ -4,10 +4,6 @@ type MathRichDisplayProps = {
   items?: RichMathDisplay[];
 };
 
-type MathAnswerChoiceProps = {
-  value: string;
-};
-
 type MathInlineTextProps = {
   text: string;
 };
@@ -132,10 +128,6 @@ export function MathInlineText({ text }: MathInlineTextProps) {
       </span>
     </span>
   );
-}
-
-export function MathAnswerChoice({ value }: MathAnswerChoiceProps) {
-  return <MathInlineText text={value} />;
 }
 
 export function MathRichDisplay({ items }: MathRichDisplayProps) {

@@ -60,7 +60,7 @@ function selectReadAloudVoice() {
   return scoredVoices[0]?.voice ?? null;
 }
 
-export function ReadStory({ text }: { text: string }) {
+export function ReadAloud({ text, label = "Read Story" }: { text: string; label?: string }) {
   const active = useRef<SpeechSynthesisUtterance | null>(null);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState(false);
@@ -118,7 +118,7 @@ export function ReadStory({ text }: { text: string }) {
   return <>
     <button className="mq-focus quiet-action read-story" onClick={toggle} aria-pressed={reading}>
       {reading ? <Square aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
-      {reading ? "Stop Reading" : "Read Story"}
+      <span>{reading ? "Stop Reading" : label}</span>
     </button>
     {error && <span role="status" className="reading-error">Your browser couldn’t read this page aloud.</span>}
   </>;

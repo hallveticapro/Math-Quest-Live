@@ -106,7 +106,9 @@
 }
 .story-choice:active,.math-option[aria-disabled=false]:active {transform:translateY(2px);box-shadow:none;}
 .challenge-page {width:min(100%,51rem);}
-.challenge-tools {margin-bottom:1.15rem;}
+.challenge-tools {margin-bottom:1.15rem;flex-wrap:wrap;}
+.challenge-tools h1 {margin-right:auto;}
+.challenge-tools .reading-error {order:1;width:100%;}
 .support-note {text-align:center;font-size:1.03rem;font-weight:750;margin-bottom:.75rem;color:var(--mq-secondary);}
 .challenge-question {font-family:var(--app-font-sans);text-align:center;color:var(--mq-text);font-weight:800;line-height:1.38;font-size:clamp(1.43rem,2.52vw,2rem);text-wrap:balance;overflow-wrap:anywhere;}
 .answer-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.95rem;margin-top:1.65rem;}
@@ -117,7 +119,10 @@
 .math-option[data-missed=true] .option-letter {color:var(--mq-danger);}
 .math-option[data-correct=true] {border-color:var(--mq-success);background:color-mix(in srgb,var(--mq-success) 19%,var(--mq-surface));}
 .math-option[data-correct=true] .option-letter,.correct-feedback {color:var(--mq-success);}
-.challenge-feedback {margin-top:1.6rem;display:grid;justify-items:center;}
+.challenge-feedback {margin-top:1.6rem;display:grid;justify-items:center;scroll-margin-block:1rem;}
+.challenge-feedback>[role=status] {width:100%;}
+.challenge-feedback>button + [role=status]:not(:empty) {margin-top:.9rem;}
+.correct-feedback {justify-content:center;}
 .hint-tip {display:flex;align-items:flex-start;gap:.8rem;background:var(--mq-background-alt);border-radius:1rem;padding:1rem 1.25rem;color:var(--mq-text);width:100%;font-size:1.11rem;line-height:1.46;}
 .hint-tip strong,.hint-tip>svg,.chosen-action svg {color:var(--mq-heading);flex:none;}
 .correct-feedback,.chosen-action {gap:.6rem;font-size:1.2rem;font-weight:800;min-height:2.875rem;}
@@ -195,7 +200,9 @@
   .path-section h2 {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
   .story-actions {gap:.6rem;}
   .story-choice {min-height:3.15rem;font-size:1rem;padding:.58rem .75rem;gap:.6rem;}
-  .challenge-tools {margin-bottom:.85rem;}
+  .challenge-tools {margin-bottom:.85rem;gap:.5rem;}
+  .challenge-tools .read-story {width:2.875rem;padding:0;min-width:2.875rem;}
+  .challenge-tools .read-story span {position:absolute;clip-path:inset(50%);white-space:nowrap;width:1px;height:1px;overflow:hidden;}
   .challenge-question {font-size:1.34rem;}
   .math-option {min-height:4.4rem;font-size:1.13rem;}
   .option-letter {width:1.73rem;height:1.73rem;font-size:.91rem;}
@@ -209,6 +216,12 @@
   .summary-line {justify-content:center;text-align:center;gap:.6rem 1rem;}
   .summary-line .read-story {margin:0;}
   .ending-header .chapter-label {justify-content:center;}
+}
+@media(max-width:390px) {
+  .challenge-tools>button:not(.read-story) svg {display:none;}
+}
+@media(max-width:350px) {
+  .challenge-tools .chapter-label svg {display:none;}
 }
 @media(max-width:375px) {
   .progress-label {font-size:.78rem;}

@@ -8,9 +8,10 @@ import type { MathProblem } from "../mathEngine";
 import { playClick, playCorrect } from "../lib/sounds";
 import { sceneArt } from "../sceneArt";
 import { SceneImage } from "../components/SceneImage";
-import { ReadStory } from "../components/ReadStory";
+import { ReadAloud } from "../components/ReadAloud";
 import { HeroPortrait } from "../components/QuestArt";
-import { MathAnswerChoice, MathInlineText, MathRichDisplay } from "../components/MathRichDisplay";
+import { mathNarration } from "../lib/mathNarration";
+import { MathInlineText, MathRichDisplay } from "../components/MathRichDisplay";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../components/ui/dialog";
 import { getQuestLengthByTurns } from "../questLengths";
 import { resetScrollForTransition } from "../lib/scroll";
@@ -147,7 +148,7 @@ function StoryPage({ state, onChoiceSelect }: Pick<GameScreenProps, "state" | "o
           <span className="chapter-label">
             <BookOpen aria-hidden="true" /> Chapter {state.turn}
           </span>
-          <ReadStory text={state.storyText} />
+          <ReadAloud text={state.storyText} />
         </div>
         <h1 className="story-title" tabIndex={-1}>{state.sceneTitle}</h1>
         <div className="quest-prose">{state.storyText.split(/\n\s*\n/).map((paragraph, i) => <p key={i}>{paragraph}</p>)}</div>
@@ -175,9 +176,17 @@ function Challenge({ state, problem, onMathAnswer }: Pick<GameScreenProps, "stat
   const [solved, setSolved] = useState(false);
   const successTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(successTimer.current), []);
-  const hintVisible = hintRequested || state.wrongAttempts > 0 || state.showHint;
+  const feedback = useRef<HTMLDivElement>(null);
+  const automaticHint = state.wrongAttempts > 0 || state.showHint;
+  const hintVisible = hintRequested || automaticHint;
   const support = state.recoveryMode;
   const hint = support ? problem.secondHint || problem.hint : problem.hint;
+
+  useLayoutEffect(() => {
+    if (hintVisible && !support && !solved) {
+      feedback.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [hintVisible, support, solved, state.wrongAttempts]);
 
   function choose(answer: string) {
     if (solved || tried.includes(answer) || successTimer.current !== undefined) return;
@@ -195,6 +204,7 @@ function Challenge({ state, problem, onMathAnswer }: Pick<GameScreenProps, "stat
     <section className="quest-panel challenge-page page-arrive">
       <div className="challenge-tools">
         <h1 tabIndex={-1} className="chapter-label"><Sparkles aria-hidden="true" /> Math Challenge</h1>
+        <ReadAloud text={mathNarration(problem)} label="Read Math" />
         <Dialog>
           <DialogTrigger asChild>
             <button className="mq-focus quiet-action" onClick={playClick}><BookOpen aria-hidden="true" /> Story</button>
@@ -209,9 +219,9 @@ function Challenge({ state, problem, onMathAnswer }: Pick<GameScreenProps, "stat
         </Dialog>
       </div>
       {support && <p className="support-note">Try this stepping stone to keep your quest moving.</p>}
-      <h2 className="challenge-question"><MathInlineText text={problem.prompt} /></h2>
+      <h2 className="challenge-question" id="challenge-prompt"><MathInlineText text={problem.prompt} /></h2>
       <MathRichDisplay items={problem.richDisplay} />
-      <div className="answer-grid">
+      <div className="answer-grid" role="group" aria-labelledby="challenge-prompt">
         {problem.choices.map((answer, i) => {
           const missed = tried.includes(answer);
           const correct = solved && answer === problem.correctAnswer;
@@ -222,30 +232,39 @@ function Challenge({ state, problem, onMathAnswer }: Pick<GameScreenProps, "stat
               data-missed={missed}
               data-correct={correct}
               aria-disabled={missed || solved}
-              aria-label={`${"ABCD"[i]}. ${answer}${missed ? ", try another answer" : correct ? ", correct" : ""}`}
               onClick={() => choose(answer)}>
               <span className="option-letter" aria-hidden="true">{correct ? <Check /> : missed ? <X /> : "ABCD"[i]}</span>
-              <span><MathAnswerChoice value={answer} /></span>
+              <span>
+                <span className="sr-only">{"ABCD"[i]} </span>
+                <MathInlineText text={answer} />
+                {missed && <span className="sr-only">, already tried</span>}
+                {correct && <span className="sr-only">, correct</span>}
+              </span>
             </button>
           );
         })}
       </div>
-      <div role="status" className="challenge-feedback">
-        {solved ? (
-          <p className="correct-feedback"><CheckCircle2 aria-hidden="true" /> Correct! You unlocked the next page.</p>
-        ) : hintVisible ? (
-          <div className="hint-tip">
-            <Lightbulb aria-hidden="true" />
-            <div>
-              <strong>{state.wrongAttempts ? "Try another answer" : support ? "Support Hint" : "Hint"}</strong>
-              <p><MathInlineText text={hint} /></p>
-            </div>
-          </div>
-        ) : (
-          <button className="mq-focus quiet-action" onClick={() => { playClick(); setHintRequested(true); }} data-testid="button-hint">
-            <Lightbulb aria-hidden="true" /> Show a hint
+      <div ref={feedback} className="challenge-feedback">
+        {!solved && !automaticHint && (
+          <button className="mq-focus quiet-action" data-testid="button-hint"
+            aria-expanded={hintRequested} aria-controls="math-feedback"
+            onClick={() => { playClick(); setHintRequested(open => !open); }}>
+            <Lightbulb aria-hidden="true" /> {hintRequested ? "Hide hint" : "Show a hint"}
           </button>
         )}
+        <div role="status" id="math-feedback">
+          {solved ? (
+            <p className="correct-feedback"><CheckCircle2 aria-hidden="true" /> Correct! You unlocked the next page.</p>
+          ) : hintVisible ? (
+            <div className="hint-tip">
+              <Lightbulb aria-hidden="true" />
+              <div>
+                <strong>{state.wrongAttempts ? "Try another answer" : support ? "Support Hint" : "Hint"}</strong>
+                <p><MathInlineText text={hint} /></p>
+              </div>
+            </div>
+          ) : null}
+        </div>
       </div>
     </section>
   );

@@ -54,7 +54,7 @@ export function TitleScreen({ onBegin, onQuickStart, muted, onMuteChange }: Titl
       )}
       <button
         className="mq-focus home-audio"
-        aria-label={muted ? "Turn on sound" : "Mute all sound"}
+        aria-label="Mute music and sound effects"
         aria-pressed={muted}
         onClick={() => onMuteChange(!muted)}
         data-testid="button-mute"
