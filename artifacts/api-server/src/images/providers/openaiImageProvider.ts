@@ -27,7 +27,7 @@ export async function generateOpenAIImage({
       quality: config.quality,
       output_format: "png",
       moderation: "auto",
-    } as never);
+    });
 
     const image = response.data?.[0] as OpenAIImageData | undefined;
     if (!image?.b64_json) {

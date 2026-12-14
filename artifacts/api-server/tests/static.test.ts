@@ -186,7 +186,7 @@ for (const directoryMode of ["relative", "absolute"] as const) {
           "public, max-age=31536000, immutable",
         );
         assert.match(
-          response.headers["content-security-policy"] ?? "",
+          String(response.headers["content-security-policy"] ?? ""),
           /script-src 'self'/,
         );
         const conditional = await rawRequest(assetUrl, {
