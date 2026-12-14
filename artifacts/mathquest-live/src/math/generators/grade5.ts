@@ -695,9 +695,12 @@ function g5DataStatistics(): ProblemCore {
   const askMean = Math.random() < 0.5;
   if (askMean) {
     const values = [randInt(8, 18), randInt(10, 20), randInt(12, 22)];
-    const targetMean = randInt(12, 20);
-    const finalValue = targetMean * 4 - values.reduce((sum, value) => sum + value, 0);
-    if (finalValue < 5 || finalValue > 30) return g5DataStatistics();
+    const subtotal = values.reduce((sum, value) => sum + value, 0);
+    const targetMean = randInt(
+      Math.max(12, Math.ceil((subtotal + 5) / 4)),
+      Math.min(20, Math.floor((subtotal + 30) / 4)),
+    );
+    const finalValue = targetMean * 4 - subtotal;
     const allValues = shuffle([...values, finalValue]);
     const richDisplay = [
       dataTableDisplay(

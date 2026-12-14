@@ -629,11 +629,13 @@ function g4DecimalMoreLess(): ProblemCore {
 }
 
 function g4DecimalOperations(): ProblemCore {
-  const first = randInt(125, 975) / 100;
-  const second = randInt(25, 425) / 100;
+  const initialHundredths = randInt(125, 975);
   const subtract = Math.random() < 0.45;
-  const answer = subtract ? first - second : first + second;
-  if (subtract && answer <= 0) return g4DecimalOperations();
+  const limit = subtract ? Math.min(425, initialHundredths - 1) : 425;
+  const changeHundredths = randInt(25, limit);
+  const first = initialHundredths / 100;
+  const second = changeHundredths / 100;
+  const answer = (initialHundredths + (subtract ? -changeHundredths : changeHundredths)) / 100;
   return {
     prompt: subtract
       ? `A potion bottle has ${first.toFixed(2)} liters. The hero uses ${second.toFixed(2)} liters. How many liters are left?`

@@ -378,3 +378,46 @@ test("each proper-fraction question has four unambiguous fraction choices", () =
     }
   }
 });
+
+test("decimal bottles always have a positive amount left with exact hundredths", () => {
+  for (let initial = 125; initial <= 975; initial += 1) {
+    for (const operation of [0, 0.99]) {
+      for (const amount of [0, 0.999999]) {
+        const problem = withRandom(
+          [chooseInteger(initial, 125, 975), operation, amount],
+          GRADE4_GENERATORS.g4DecimalOperations,
+        );
+        const [first, second] = [...problem.prompt.matchAll(/(\d+)\.(\d{2})/g)]
+          .map(match => Number(match[1] + match[2]));
+        assert.equal(first, initial);
+        assert.ok(second >= 25 && second <= 425);
+        const left = first + (problem.prompt.includes("uses") ? -second : second);
+        assert.ok(left > 0);
+        assert.equal(Number(problem.correctAnswer.split(" ")[0].replace(".", "")), left);
+      }
+    }
+  }
+});
+
+test("all three-score draws produce a valid fourth score and integer mean", () => {
+  for (let a = 8; a <= 18; a += 1) {
+    for (let b = 10; b <= 20; b += 1) {
+      for (let c = 12; c <= 22; c += 1) {
+        for (const mean of [0, 0.999999]) {
+          const problem = withRandom([
+            0, chooseInteger(a, 8, 18), chooseInteger(b, 10, 20),
+            chooseInteger(c, 12, 22), mean,
+          ], GRADE5_GENERATORS.g5DataStatistics);
+          const table = problem.richDisplay?.[0];
+          assert.ok(table?.type === "table");
+          const scores = table.rows.map(row => Number(row[1]));
+          assert.equal(scores.length, 4);
+          assert.ok(scores.every(score => Number.isInteger(score) && score >= 5 && score <= 30));
+          const average = scores.reduce((total, value) => total + value, 0) / 4;
+          assert.ok(Number.isInteger(average) && average >= 12 && average <= 20);
+          assert.equal(problem.correctAnswer, `${average} points`);
+        }
+      }
+    }
+  }
+});

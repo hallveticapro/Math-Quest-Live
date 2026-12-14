@@ -25,6 +25,8 @@ for (const sequence of [
   [0.999999999],
   [0, 0.999999999],
   [0.25, 0.75],
+  [0.0001, 0.9999, 0],
+  [0, 0.9999, 0.9999, 0.9999, 0],
 ]) {
   test(`every registered skill returns a playable problem with repeating RNG ${sequence.join(", ")}`, () => {
     const originalRandom = Math.random;
