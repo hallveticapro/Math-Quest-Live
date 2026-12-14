@@ -4,81 +4,95 @@ const FADE_MS = 900;
 const CROSSFADE_MS = 1400;
 const TICK_MS = 40;
 
+type Playback = {
+  fadeTimer?: number;
+  removeListeners: () => void;
+};
+
 function shuffleTracks(tracks: MusicTrack[], previousId: string | null) {
   const shuffled = [...tracks];
   for (let i = shuffled.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
-
-  if (
-    shuffled.length > 1 &&
-    previousId &&
-    shuffled[0]?.id === previousId
-  ) {
+  if (shuffled.length > 1 && shuffled[0]?.id === previousId) {
     [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
   }
-
   return shuffled;
 }
 
-class BackgroundMusicManager {
+export class BackgroundMusicManager {
   private enabled = true;
-  private unlocked = false;
+  private requested = false;
   private targetVolume = 0.5;
   private speechMuted = false;
   private playlist: MusicTrack[] = [];
+  private failedTracks = new Set<string>();
   private currentTrackId: string | null = null;
   private currentAudio: HTMLAudioElement | null = null;
-  private fadeTimers = new Set<number>();
-  private audioFadeTimers = new WeakMap<HTMLAudioElement, number>();
+  private playback = new Map<HTMLAudioElement, Playback>();
+  private retryTimer: number | undefined;
+
+  constructor(private readonly tracks: MusicTrack[] = MUSIC_LIBRARY) {}
 
   get trackCount() {
-    return MUSIC_LIBRARY.length;
+    return this.tracks.length;
   }
 
   setEnabled(enabled: boolean) {
     this.enabled = enabled;
     if (!enabled) {
-      this.fadeOutCurrent(true);
-      return;
+      this.fadeOutAll();
+    } else {
+      this.playIfReady();
     }
-
-    this.playIfReady();
   }
 
   setVolume(volume: number) {
+    if (!Number.isFinite(volume)) return;
     this.targetVolume = Math.max(0, Math.min(1, volume));
-    if (this.currentAudio && this.enabled) {
-      this.fadeTo(this.currentAudio, this.getEffectiveVolume(), 250);
+    if (this.enabled) {
+      for (const audio of this.playback.keys()) {
+        if (audio === this.currentAudio) {
+          this.fadeTo(audio, this.getEffectiveVolume(), 250);
+        } else {
+          this.fadeTo(audio, 0, 250, () => this.release(audio));
+        }
+      }
     }
   }
 
   setSpeechMuted(muted: boolean) {
     this.speechMuted = muted;
-    if (this.currentAudio && this.enabled) {
+    if (muted) {
+      for (const audio of this.playback.keys()) {
+        if (audio === this.currentAudio) {
+          this.fadeTo(audio, 0, 150);
+        } else {
+          this.fadeTo(audio, 0, 150, () => this.release(audio));
+        }
+      }
+    } else if (this.currentAudio && this.enabled) {
       this.fadeTo(this.currentAudio, this.getEffectiveVolume(), 300);
-      return;
-    }
-
-    if (!muted) {
+    } else {
       this.playIfReady();
     }
   }
 
   unlock() {
-    this.unlocked = true;
+    if (!this.requested) this.failedTracks.clear();
+    this.requested = true;
     this.playIfReady();
   }
 
   stop() {
-    this.fadeOutCurrent(true);
+    this.requested = false;
+    this.fadeOutAll();
   }
 
   private playIfReady() {
-    if (!this.enabled || !this.unlocked || MUSIC_LIBRARY.length === 0) return;
-    if (this.currentAudio) return;
-    this.playNextTrack(false);
+    if (!this.enabled || !this.requested || this.currentAudio || this.retryTimer !== undefined) return;
+    this.playNextTrack();
   }
 
   private getEffectiveVolume() {
@@ -86,15 +100,17 @@ class BackgroundMusicManager {
   }
 
   private getNextTrack() {
-    if (MUSIC_LIBRARY.length === 0) return null;
+    const available = this.tracks.filter((track) => !this.failedTracks.has(track.id));
+    if (available.length === 0) return null;
+    this.playlist = this.playlist.filter((track) => !this.failedTracks.has(track.id));
     if (this.playlist.length === 0) {
-      this.playlist = shuffleTracks(MUSIC_LIBRARY, this.currentTrackId);
+      this.playlist = shuffleTracks(available, this.currentTrackId);
     }
     return this.playlist.shift() ?? null;
   }
 
-  private playNextTrack(crossfade: boolean) {
-    if (!this.enabled || !this.unlocked) return;
+  private playNextTrack() {
+    if (!this.enabled || !this.requested || this.retryTimer !== undefined) return;
     const nextTrack = this.getNextTrack();
     if (!nextTrack) return;
 
@@ -102,76 +118,115 @@ class BackgroundMusicManager {
     const audio = new Audio(nextTrack.url);
     audio.preload = "auto";
     audio.volume = 0;
-    audio.addEventListener("ended", () => {
-      if (this.currentAudio === audio) {
-        this.playNextTrack(true);
-      }
-    });
-    audio.addEventListener("error", () => {
-      if (this.currentAudio === audio) {
-        this.currentAudio = null;
-        window.setTimeout(() => this.playNextTrack(false), 250);
-      }
-    });
 
+    const ended = () => {
+      if (this.currentAudio !== audio) {
+        this.release(audio);
+        return;
+      }
+      this.release(audio);
+      this.currentAudio = null;
+      this.playNextTrack();
+    };
+    const nearingEnd = () => {
+      if (
+        this.currentAudio === audio &&
+        !audio.paused &&
+        Number.isFinite(audio.duration) &&
+        audio.duration > CROSSFADE_MS / 1000 &&
+        audio.duration - audio.currentTime <= CROSSFADE_MS / 1000
+      ) {
+        this.playNextTrack();
+      }
+    };
+    const failed = () => {
+      if (this.currentAudio !== audio) {
+        this.release(audio);
+        return;
+      }
+      this.failedTracks.add(nextTrack.id);
+      this.release(audio);
+      this.currentAudio =
+        previousAudio && this.playback.has(previousAudio) && !previousAudio.ended
+          ? previousAudio
+          : null;
+      if (this.currentAudio) this.fadeTo(this.currentAudio, this.getEffectiveVolume(), 250);
+      if (this.tracks.every((track) => this.failedTracks.has(track.id))) return;
+      this.retryTimer = window.setTimeout(() => {
+        this.retryTimer = undefined;
+        this.playNextTrack();
+      }, 250);
+    };
+
+    audio.addEventListener("ended", ended);
+    audio.addEventListener("timeupdate", nearingEnd);
+    audio.addEventListener("error", failed);
+    this.playback.set(audio, {
+      removeListeners: () => {
+        audio.removeEventListener("ended", ended);
+        audio.removeEventListener("timeupdate", nearingEnd);
+        audio.removeEventListener("error", failed);
+      },
+    });
     this.currentAudio = audio;
     this.currentTrackId = nextTrack.id;
 
-    audio
-      .play()
-      .then(() => {
-        this.fadeTo(audio, this.getEffectiveVolume(), crossfade ? CROSSFADE_MS : FADE_MS);
-        if (previousAudio) {
-          this.fadeTo(previousAudio, 0, CROSSFADE_MS, () => {
-            previousAudio.pause();
-            previousAudio.src = "";
-          });
-        }
-      })
-      .catch(() => {
-        if (this.currentAudio === audio) {
-          this.currentAudio = null;
-        }
-      });
-  }
-
-  private fadeOutCurrent(clearCurrent: boolean) {
-    const audio = this.currentAudio;
-    if (!audio) return;
-    if (clearCurrent) this.currentAudio = null;
-    this.fadeTo(audio, 0, FADE_MS, () => {
-      audio.pause();
-      audio.src = "";
+    void audio.play().then(() => {
+      if (this.currentAudio !== audio || !this.requested || !this.enabled) {
+        this.release(audio);
+        return;
+      }
+      this.fadeTo(audio, this.getEffectiveVolume(), previousAudio ? CROSSFADE_MS : FADE_MS);
+      if (previousAudio && this.playback.has(previousAudio)) {
+        this.fadeTo(previousAudio, 0, CROSSFADE_MS, () => this.release(previousAudio));
+      }
+    }).catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === "NotAllowedError") {
+        if (this.currentAudio === audio) this.stop();
+        else this.release(audio);
+        return;
+      }
+      failed();
     });
   }
 
-  private fadeTo(
-    audio: HTMLAudioElement,
-    target: number,
-    durationMs: number,
-    onDone?: () => void,
-  ) {
-    const existingTimer = this.audioFadeTimers.get(audio);
-    if (existingTimer) {
-      window.clearInterval(existingTimer);
-      this.fadeTimers.delete(existingTimer);
+  private fadeOutAll() {
+    if (this.retryTimer !== undefined) {
+      window.clearTimeout(this.retryTimer);
+      this.retryTimer = undefined;
     }
+    this.currentAudio = null;
+    for (const audio of this.playback.keys()) {
+      this.fadeTo(audio, 0, FADE_MS, () => this.release(audio));
+    }
+  }
 
+  private release(audio: HTMLAudioElement) {
+    const playback = this.playback.get(audio);
+    if (playback?.fadeTimer !== undefined) window.clearInterval(playback.fadeTimer);
+    playback?.removeListeners();
+    this.playback.delete(audio);
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+  }
+
+  private fadeTo(audio: HTMLAudioElement, target: number, durationMs: number, onDone?: () => void) {
+    const playback = this.playback.get(audio);
+    if (!playback) return;
+    if (playback.fadeTimer !== undefined) window.clearInterval(playback.fadeTimer);
     const start = audio.volume;
     const startedAt = performance.now();
-    const timer = window.setInterval(() => {
-      const elapsed = performance.now() - startedAt;
-      const progress = Math.min(1, elapsed / durationMs);
+    playback.fadeTimer = window.setInterval(() => {
+      const progress = Math.min(1, (performance.now() - startedAt) / durationMs);
       audio.volume = start + (target - start) * progress;
       if (progress >= 1) {
-        window.clearInterval(timer);
-        this.fadeTimers.delete(timer);
-        this.audioFadeTimers.delete(audio);
+        window.clearInterval(playback.fadeTimer);
+        playback.fadeTimer = undefined;
         audio.volume = target;
         onDone?.();
       }
     }, TICK_MS);
-    this.fadeTimers.add(timer);
   }
 }
 
