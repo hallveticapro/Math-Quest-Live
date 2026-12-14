@@ -80,6 +80,15 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          framework: ["react", "react-dom/client", "@radix-ui/react-dialog"],
+          stories: ["@workspace/quest-stories"],
+          math: [path.resolve(import.meta.dirname, "src/mathEngine.ts")],
+        },
+      },
+    },
   },
   server: {
     port,
