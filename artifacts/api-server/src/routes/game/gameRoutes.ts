@@ -36,7 +36,7 @@ import {
   resolveEpisodePlan,
   storeEpisodePlan,
 } from "./preparedTurnStore.js";
-import { requireOpenAI, STORY_MODEL } from "../../lib/openaiClient.js";
+import { openai, requireOpenAI, STORY_MODEL } from "../../lib/openaiClient.js";
 import { maybeGenerateSceneImage, requestSceneImage } from "../../images/imageService.js";
 import type { ImageMetadata } from "../../images/imageTypes.js";
 
@@ -99,7 +99,8 @@ function parseJSON(text: string): unknown {
 async function generatePreparedTurn(data: ParsedPrepareBody): Promise<PreparedTurnResult> {
   const episodePlan = resolveEpisodePlan(data, data.episodeId);
   if (data.kind === "ending") {
-    const fallbackEnding = buildGenreFallbackEnding(episodePlan);
+    const fallbackEnding = buildGenreFallbackEnding(episodePlan, data.hero.name);
+    if (!openai) return { kind: "ending", turn: data.turn, data: fallbackEnding };
     const prompt = buildEndingPrompt({
       hero: data.hero,
       difficulty: data.difficulty,
@@ -137,7 +138,8 @@ async function generatePreparedTurn(data: ParsedPrepareBody): Promise<PreparedTu
     return { kind: "ending", turn: data.turn, data: withOptionalImage(endingData, image) as StoryEndingData };
   }
 
-  const fallbackScene = buildGenreFallbackScene(episodePlan);
+  const fallbackScene = buildGenreFallbackScene(episodePlan, { ...data, heroName: data.hero.name });
+  if (!openai) return { kind: "turn", turn: data.turn, data: fallbackScene };
   const prompt = buildTurnPrompt({
     hero: data.hero,
     difficulty: data.difficulty,
@@ -193,8 +195,8 @@ router.post("/prepare", (req, res) => {
       req.log.error({ err, kind: parsed.kind, turn: parsed.turn }, "Prepared turn generation failed");
       const plan = resolveEpisodePlan(parsed, parsed.episodeId);
       return parsed.kind === "ending"
-        ? { kind: "ending" as const, turn: parsed.turn, data: buildGenreFallbackEnding(plan) }
-        : { kind: "turn" as const, turn: parsed.turn, data: buildGenreFallbackScene(plan) };
+        ? { kind: "ending" as const, turn: parsed.turn, data: buildGenreFallbackEnding(plan, parsed.hero.name) }
+        : { kind: "turn" as const, turn: parsed.turn, data: buildGenreFallbackScene(plan, { ...parsed, heroName: parsed.hero.name }) };
     }),
   });
 
@@ -248,6 +250,12 @@ router.post("/start", async (req, res) => {
     return;
   }
 
+  const fallbackScene = buildGenreFallbackScene(episodePlan, { turn: 1, maxTurns: parsed.data.maxTurns, heroName: parsed.data.hero.name });
+  if (!openai) {
+    res.json({ ...fallbackScene, episodeId });
+    return;
+  }
+
   try {
     const prompt = buildStartPrompt(parsed.data, episodePlan);
     const raw = await callOpenAI(prompt);
@@ -255,7 +263,7 @@ router.post("/start", async (req, res) => {
 
     if (!checkStoryTurnSafety(data)) {
       req.log.warn("AI output failed safety check, using fallback");
-      res.json({ ...buildGenreFallbackScene(episodePlan), episodeId });
+      res.json({ ...fallbackScene, episodeId });
       return;
     }
 
@@ -277,7 +285,7 @@ router.post("/start", async (req, res) => {
     res.json(withOptionalImage(turnData, image));
   } catch (err) {
     req.log.error({ err }, "Failed to generate start scene");
-    res.json({ ...buildGenreFallbackScene(episodePlan), episodeId });
+    res.json({ ...fallbackScene, episodeId });
   }
 });
 
@@ -300,13 +308,18 @@ router.post("/turn", async (req, res) => {
 
   try {
     const episodePlan = resolveEpisodePlan(parsed.data, parsed.data.episodeId);
+    const fallbackScene = buildGenreFallbackScene(episodePlan, { ...parsed.data, heroName: parsed.data.hero.name });
+    if (!openai) {
+      res.json(fallbackScene);
+      return;
+    }
     const prompt = buildTurnPrompt({ ...parsed.data, episodePlan });
     const raw = await callOpenAI(prompt);
     const data = parseJSON(raw);
 
     if (!checkStoryTurnSafety(data)) {
       req.log.warn("AI output failed safety check, using fallback");
-      res.json(buildGenreFallbackScene(episodePlan));
+      res.json(fallbackScene);
       return;
     }
 
@@ -330,7 +343,7 @@ router.post("/turn", async (req, res) => {
   } catch (err) {
     req.log.error({ err }, "Failed to generate turn scene");
     const episodePlan = resolveEpisodePlan(parsed.data, parsed.data.episodeId);
-    res.json(buildGenreFallbackScene(episodePlan));
+    res.json(buildGenreFallbackScene(episodePlan, { ...parsed.data, heroName: parsed.data.hero.name }));
   }
 });
 
@@ -354,13 +367,18 @@ router.post("/ending", async (req, res) => {
 
   try {
     const episodePlan = resolveEpisodePlan(parsed.data, parsed.data.episodeId);
+    const fallbackEnding = buildGenreFallbackEnding(episodePlan, parsed.data.hero.name);
+    if (!openai) {
+      res.json(fallbackEnding);
+      return;
+    }
     const prompt = buildEndingPrompt({ ...parsed.data, episodePlan });
     const raw = await callOpenAI(prompt);
     const data = parseJSON(raw);
 
     if (!checkEndingSafety(data)) {
       req.log.warn("AI ending failed safety check, using fallback");
-      res.json(buildGenreFallbackEnding(episodePlan));
+      res.json(fallbackEnding);
       return;
     }
 
@@ -384,7 +402,7 @@ router.post("/ending", async (req, res) => {
   } catch (err) {
     req.log.error({ err }, "Failed to generate ending");
     const episodePlan = resolveEpisodePlan(parsed.data, parsed.data.episodeId);
-    res.json(buildGenreFallbackEnding(episodePlan));
+    res.json(buildGenreFallbackEnding(episodePlan, parsed.data.hero.name));
   }
 });
 
