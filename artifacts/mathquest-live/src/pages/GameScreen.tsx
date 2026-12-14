@@ -10,7 +10,7 @@ import { sceneArt } from "../sceneArt";
 import { SceneImage } from "../components/SceneImage";
 import { ReadAloud } from "../components/ReadAloud";
 import { HeroPortrait } from "../components/QuestArt";
-import { mathNarration } from "../lib/mathNarration";
+import { mathNarration, speakMath } from "../lib/mathNarration";
 import { MathVisualHint } from "../components/MathVisualHint";
 import { MathInlineText, MathRichDisplay } from "../components/MathRichDisplay";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../components/ui/dialog";
@@ -259,13 +259,16 @@ function Challenge({ state, problem, onMathAnswer }: Pick<GameScreenProps, "stat
         })}
       </div>
       <div ref={feedback} className="challenge-feedback">
-        {!solved && !automaticHint && (
-          <button className="mq-focus quiet-action" data-testid="button-hint"
-            aria-expanded={hintRequested} aria-controls="math-feedback"
-            onClick={() => { playClick(); setHintRequested(open => !open); }}>
-            <Lightbulb aria-hidden="true" /> {hintRequested ? "Hide hint" : "Show a hint"}
-          </button>
-        )}
+        {!solved && <div className="hint-actions">
+          {!automaticHint && (
+            <button className="mq-focus quiet-action" data-testid="button-hint"
+              aria-expanded={hintRequested} aria-controls="math-feedback"
+              onClick={() => { playClick(); setHintRequested(open => !open); }}>
+              <Lightbulb aria-hidden="true" /> {hintRequested ? "Hide hint" : "Show a hint"}
+            </button>
+          )}
+          {hintVisible && <ReadAloud label="Read Hint" text={speakMath(hint)} />}
+        </div>}
         <div role="status" id="math-feedback">
           {solved ? (
             <p className="correct-feedback"><CheckCircle2 aria-hidden="true" /> Correct! You unlocked the next page.</p>

@@ -60,17 +60,30 @@ function selectReadAloudVoice() {
   return scoredVoices[0]?.voice ?? null;
 }
 
+let stopCurrentReader: (() => void) | undefined;
+
 export function ReadAloud({ text, label = "Read Story" }: { text: string; label?: string }) {
   const active = useRef<SpeechSynthesisUtterance | null>(null);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState(false);
 
+  const finish = useCallback((failed: boolean) => {
+    active.current = null;
+    stopCurrentReader = undefined;
+    backgroundMusicManager.setSpeechMuted(false);
+    setReading(false);
+    setError(failed);
+  }, []);
+
   const stop = useCallback(() => {
     if (!active.current) return;
-    active.current = null;
-    backgroundMusicManager.setSpeechMuted(false);
-    window.speechSynthesis.cancel();
-  }, []);
+    finish(false);
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      setError(true);
+    }
+  }, [finish]);
 
   useEffect(() => {
     setReading(false);
@@ -85,33 +98,24 @@ export function ReadAloud({ text, label = "Read Story" }: { text: string; label?
     setError(false);
     if (active.current) {
       stop();
-      setReading(false);
       return;
     }
 
+    stopCurrentReader?.();
     try {
       const utterance = new SpeechSynthesisUtterance(text.trim());
       utterance.lang = "en-US";
       utterance.voice = selectReadAloudVoice();
       utterance.rate = 0.95;
-      const finish = (failed: boolean) => {
-        if (active.current !== utterance) return;
-        active.current = null;
-        backgroundMusicManager.setSpeechMuted(false);
-        setReading(false);
-        setError(failed);
-      };
-      utterance.onend = () => finish(false);
-      utterance.onerror = () => finish(true);
+      utterance.onend = () => { if (active.current === utterance) finish(false); };
+      utterance.onerror = () => { if (active.current === utterance) finish(true); };
+      stopCurrentReader = stop;
       active.current = utterance;
       setReading(true);
       backgroundMusicManager.setSpeechMuted(true);
       window.speechSynthesis.speak(utterance);
     } catch {
-      active.current = null;
-      backgroundMusicManager.setSpeechMuted(false);
-      setReading(false);
-      setError(true);
+      finish(true);
     }
   }
 

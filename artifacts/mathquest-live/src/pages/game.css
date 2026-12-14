@@ -122,7 +122,8 @@
 .math-option[data-correct=true] .option-letter,.correct-feedback {color:var(--mq-success);}
 .challenge-feedback {margin-top:1.6rem;display:grid;justify-items:center;scroll-margin-block:1rem;}
 .challenge-feedback>[role=status] {width:100%;}
-.challenge-feedback>button + [role=status]:not(:empty) {margin-top:.9rem;}
+.hint-actions {display:flex;gap:.65rem;justify-content:center;align-items:center;flex-wrap:wrap;}
+.hint-actions:not(:empty) + [role=status]:not(:empty) {margin-top:.9rem;}
 .correct-feedback {justify-content:center;}
 .hint-tip {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:.8rem;background:var(--mq-background-alt);border-radius:1rem;padding:1rem 1.25rem;color:var(--mq-text);width:100%;font-size:1.11rem;line-height:1.46;}
 .hint-tip strong,.hint-tip>svg,.chosen-action svg {color:var(--mq-heading);flex:none;}
@@ -212,6 +213,7 @@
   .option-letter {width:1.73rem;height:1.73rem;font-size:.91rem;}
   .answer-grid {gap:.75rem;margin-top:1.3rem;}
   .challenge-feedback {margin-top:1.3rem;}
+  .hint-actions .quiet-action {font-size:.93rem;padding:.5rem .7rem;}
   .hint-tip {padding:.85rem;font-size:1.03rem;gap:.55rem;}
   .exit-actions .quiet-action {padding:.65rem;}
   .ending-header {flex-direction:column;text-align:center;gap:.8rem;}
@@ -222,7 +224,7 @@
   .ending-header .chapter-label {justify-content:center;}
 }
 @media(max-width:390px) {
-  .challenge-tools>button:not(.read-story) svg {display:none;}
+  .challenge-tools>button:not(.read-story) svg,.hint-actions [aria-expanded=true] svg {display:none;}
 }
 @media(max-width:350px) {
   .challenge-tools .chapter-label svg {display:none;}

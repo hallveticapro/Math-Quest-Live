@@ -67,17 +67,26 @@ test("repeating a missed answer cannot consume a second try or advance the quest
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
 });
 
-test("math narration speaks the question and choices without exposing the key, then stops on navigation", async ({ page }) => {
+async function mockNarration(page: Page) {
   await page.addInitScript(() => {
+    let last: SpeechSynthesisUtterance | undefined;
     Object.defineProperty(window, "SpeechSynthesisUtterance", {
       value: class { constructor(public text: string) {} },
     });
     Object.defineProperty(window, "speechSynthesis", { value: {
       getVoices: () => [],
-      speak: (utterance: SpeechSynthesisUtterance) => { document.body.dataset.spoken = utterance.text; },
-      cancel: () => { document.body.dataset.stopped = "true"; },
+      speak: (utterance: SpeechSynthesisUtterance) => {
+        document.body.dataset.spoken = utterance.text;
+        last?.onerror?.call(last, new Event("error") as SpeechSynthesisErrorEvent);
+        last = utterance;
+      },
+      cancel: () => { document.body.dataset.stops = String(Number(document.body.dataset.stops ?? 0) + 1); },
     } });
   });
+}
+
+test("math narration speaks the question and choices without exposing the key, then stops on navigation", async ({ page }) => {
+  await mockNarration(page);
   const problem = await begin(page);
   const read = page.getByRole("button", { name: "Read Math", exact: true });
   await expect(read).toBeVisible({ timeout: 1500 });
@@ -90,5 +99,44 @@ test("math narration speaks the question and choices without exposing the key, t
   expect(spoken).not.toMatch(/correct|solution|answer key/i);
   await expect(page.getByRole("button", { name: "Stop Reading" })).toHaveAttribute("aria-pressed", "true");
   await solveGate(page);
-  await expect(page.locator("body")).toHaveAttribute("data-stopped", "true");
+  await expect(page.locator("body")).toHaveAttribute("data-stops", "1");
+});
+
+test("reading a hint replaces the question and stops when that hint is hidden", async ({ page }) => {
+  await mockNarration(page);
+  const problem = await begin(page);
+  const hint = page.getByTestId("button-hint");
+  const readHint = page.getByRole("button", { name: "Read Hint", exact: true });
+  const readMath = page.getByRole("button", { name: "Read Math", exact: true });
+  const stop = page.getByRole("button", { name: "Stop Reading", exact: true });
+  const body = page.locator("body");
+  await expect(readHint).toHaveCount(0);
+  await readMath.click();
+  await hint.click();
+  await expect(readHint).toBeVisible({ timeout: 1200 });
+  await readHint.click();
+  await expect(body).toHaveAttribute("data-spoken", problem.hint);
+  await expect(body).toHaveAttribute("data-stops", "1");
+  await expect(readMath).toHaveAttribute("aria-pressed", "false");
+  await expect(stop).toHaveCount(1);
+  await expect(page.getByText(/couldn’t read/)).toHaveCount(0);
+  for (const width of [320, 360, 768]) {
+    await page.setViewportSize({ width, height: 740 });
+    const box = await stop.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(box!.y - (await hint.boundingBox())!.y)).toBeLessThan(4);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await hint.click();
+  await expect(body).toHaveAttribute("data-stops", "2");
+  await expect(stop).toHaveCount(0);
+  const wrong = problem.choices.findIndex(choice => choice !== problem.correctAnswer);
+  await page.getByTestId(`button-math-answer-${wrong}`).click();
+  await readHint.click();
+  await readMath.click();
+  await expect(body).toHaveAttribute("data-stops", "3");
+  await expect(readHint).toHaveAttribute("aria-pressed", "false");
+  await expect(stop).toHaveCount(1);
+  await solveGate(page);
+  await expect(body).toHaveAttribute("data-stops", "4");
 });
