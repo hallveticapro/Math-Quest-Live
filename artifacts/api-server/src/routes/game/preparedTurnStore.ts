@@ -6,13 +6,10 @@ import {
 import type { PreparedTurnResult } from "./storyRouteTypes.js";
 
 type PendingTurn = {
-  id: string;
-  kind: PreparedTurnResult["kind"];
-  turn: number;
   clientKey: string;
   episodeId?: string;
   expiresAt: number;
-  promise: Promise<PreparedTurnResult>;
+  result?: Promise<{ value: PreparedTurnResult } | { error: unknown }>;
 };
 
 const PENDING_TURN_TTL_MS = 10 * 60 * 1000;
@@ -109,8 +106,6 @@ export function resolveEpisodePlan(
 }
 
 export function createPendingTurn(input: {
-  kind: PreparedTurnResult["kind"];
-  turn: number;
   clientKey: string;
   episodeId?: string;
   generate: () => Promise<PreparedTurnResult>;
@@ -147,27 +142,30 @@ export function createPendingTurn(input: {
 
   const pendingId = `pending_${crypto.randomUUID()}`;
   pendingTurns.set(pendingId, {
-    id: pendingId,
-    kind: input.kind,
-    turn: input.turn,
     clientKey: input.clientKey,
     episodeId: input.episodeId,
     expiresAt: Date.now() + PENDING_TURN_TTL_MS,
-    promise: Promise.resolve().then(input.generate),
+    result: Promise.resolve().then(input.generate).then(
+      value => ({ value }),
+      (error: unknown) => ({ error }),
+    ),
   });
 
   return { ok: true, pendingId };
 }
 
-export function getPendingTurn(pendingId: string) {
+export async function consumePendingTurn(pendingId: string) {
   const pending = pendingTurns.get(pendingId);
-  if (!pending || pending.expiresAt <= Date.now()) {
+  if (!pending?.result) return undefined;
+  if (pending.expiresAt <= Date.now()) {
     pendingTurns.delete(pendingId);
     return undefined;
   }
-  return pending;
-}
 
-export function deletePendingTurn(pendingId: string) {
+  const generation = pending.result;
+  pending.result = undefined;
+  const result = await generation;
   pendingTurns.delete(pendingId);
+  if ("error" in result) throw result.error;
+  return result.value;
 }

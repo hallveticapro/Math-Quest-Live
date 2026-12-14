@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import { createServer } from "node:http";
 import { after, before, mock, test } from "node:test";
 import express from "express";
@@ -20,10 +21,12 @@ const provider = mock.method(openai.chat.completions, "create", async () => {
 const { default: router } = await import("../src/routes/game/gameRoutes.js");
 const store = await import("../src/routes/game/preparedTurnStore.js");
 const app = express();
+const requests = new EventEmitter();
 app.use(express.json());
 app.use((req, _res, next) => {
   Object.assign(req, { log: { error() {}, warn() {} } });
   next();
+  if (req.path === "/resolve") requests.emit("resolve-attempt");
 });
 app.use(router);
 const server = createServer(app);
@@ -114,18 +117,44 @@ test("episode and global admission reject preparation without invoking the provi
   const episodeRejected = await post("/prepare", { ...prepareBody, episodeId: "episode_shared" });
   assert.equal(episodeRejected.status, 429);
   assert.equal(provider.mock.callCount(), calls + 1);
-  const first = store.createPendingTurn({
-    kind: "turn", turn: 2, clientKey: "other_a", generate: () => store.getPendingTurn(acceptedId)!.promise,
-  });
-  const second = store.createPendingTurn({
-    kind: "turn", turn: 2, clientKey: "other_b", generate: () => store.getPendingTurn(acceptedId)!.promise,
-  });
-  assert.equal(first.ok, true);
-  assert.equal(second.ok, true);
+  const otherClients = ["other_a", "other_b"].map(clientKey => store.createPendingTurn({
+    clientKey, generate: async () => { throw new Error("isolated provider failure"); },
+  }));
+  for (const turn of otherClients) assert.ok(turn.ok);
   const globalRejected = await post("/prepare", prepareBody);
   assert.equal(globalRejected.status, 503);
   assert.equal(provider.mock.callCount(), calls + 1);
-  store.deletePendingTurn(acceptedId);
-  if (first.ok) store.deletePendingTurn(first.pendingId);
-  if (second.ok) store.deletePendingTurn(second.pendingId);
+  await store.consumePendingTurn(acceptedId);
+  for (const turn of otherClients) {
+    assert.ok(turn.ok);
+    await assert.rejects(store.consumePendingTurn(turn.pendingId), /isolated provider failure/);
+  }
+});
+
+test("a prepared scene can be claimed by only one simultaneous reader", { timeout: 5000 }, async () => {
+  let attempts = 0;
+  const ready = new Promise<void>(complete => {
+    requests.on("resolve-attempt", function record() {
+      if (++attempts === 2) {
+        requests.off("resolve-attempt", record);
+        complete();
+      }
+    });
+  });
+  const accepted = store.createPendingTurn({
+    clientKey: "isolated", episodeId: "episode_once",
+    generate: async () => {
+      await ready;
+      return {
+        kind: "ending", turn: 8,
+        data: { endingTitle: "All aboard", endingText: "The train arrives safely.", badge: "Conductor", safetyRating: "kid_safe" },
+      };
+    },
+  });
+  assert.ok(accepted.ok);
+  const read = () => post("/resolve", { pendingId: accepted.pendingId });
+  const responses = await Promise.all([read(), read()]);
+  assert.deepEqual(responses.map(response => response.status).sort(), [200, 404]);
+  assert.equal((await responses.find(response => response.ok)!.json()).data.badge, "Conductor");
+  assert.equal((await read()).status, 404);
 });

@@ -16,7 +16,7 @@ const result: PreparedTurnResult = {
 };
 
 function prepare(clientKey: string, episodeId?: string, generate = async () => result) {
-  return store.createPendingTurn({ kind: "ending", turn: 8, clientKey, episodeId, generate });
+  return store.createPendingTurn({ clientKey, episodeId, generate });
 }
 
 afterEach(() => {
@@ -38,7 +38,7 @@ test("admission reserves capacity before starting generation and rejects extra w
   assert.equal(generate.mock.callCount(), 3);
   for (const accepted of [first, second, third]) {
     assert.equal(accepted.ok, true);
-    if (accepted.ok) assert.deepEqual(await store.getPendingTurn(accepted.pendingId)?.promise, result);
+    if (accepted.ok) assert.deepEqual(await store.consumePendingTurn(accepted.pendingId), result);
   }
 });
 
@@ -54,38 +54,44 @@ test("client and episode limits reject work without running the generator", asyn
   assert.equal(generate.mock.callCount(), 2);
 });
 
-test("tokens expire at their deadline and deletion immediately releases capacity", async () => {
+test("tokens expire exactly at their deadline and release capacity", async () => {
   let now = 1_000_000;
   mock.method(Date, "now", () => now);
   const first = prepare("a", "episode_a");
-  assert.equal(first.ok, true);
-  if (!first.ok) return;
-  const pending = store.getPendingTurn(first.pendingId);
-  assert.ok(pending);
+  const second = prepare("a", "episode_b");
+  assert.ok(first.ok && second.ok);
   now += 599_999;
-  assert.equal(store.getPendingTurn(first.pendingId), pending);
+  assert.equal(await store.consumePendingTurn(first.pendingId), result);
   now += 1;
-  assert.equal(store.getPendingTurn(first.pendingId), undefined);
-  const next = prepare("a", "episode_a");
-  assert.equal(next.ok, true);
-  if (!next.ok) return;
-  store.deletePendingTurn(next.pendingId);
-  store.deletePendingTurn(next.pendingId);
-  assert.equal(store.getPendingTurn(next.pendingId), undefined);
+  assert.equal(await store.consumePendingTurn(second.pendingId), undefined);
+  assert.equal(prepare("a", "episode_b").ok, true);
+});
+
+test("claiming a pending turn reserves capacity until the first reader settles", async () => {
+  let finish!: () => void;
+  const pending = new Promise<void>(resolve => { finish = resolve; });
+  const first = prepare("a", "episode_a", async () => {
+    await pending;
+    return result;
+  });
+  assert.ok(first.ok);
+  const read = store.consumePendingTurn(first.pendingId);
+  assert.equal(await store.consumePendingTurn(first.pendingId), undefined);
+  assert.equal(prepare("b", "episode_a").ok, false);
+  finish();
+  assert.equal(await read, result);
+  assert.equal(await store.consumePendingTurn(first.pendingId), undefined);
+  assert.equal(prepare("b", "episode_a").ok, true);
+});
+
+test("a generator that fails before any reader arrives remains safe to consume once", async () => {
+  const accepted = prepare("a", "episode_a", () => { throw new Error("test provider failed"); });
+  assert.ok(accepted.ok);
+  await new Promise<void>(resolve => { setImmediate(resolve); });
+  await assert.rejects(store.consumePendingTurn(accepted.pendingId), /test provider failed/);
+  assert.equal(await store.consumePendingTurn(accepted.pendingId), undefined);
   assert.equal(prepare("a", "episode_a").ok, true);
 });
-
-test("a synchronous generator failure is observable through the accepted token", async () => {
-  const accepted = prepare("a", undefined, () => { throw new Error("test provider failed"); });
-  assert.equal(accepted.ok, true);
-  if (!accepted.ok) return;
-  const pending = store.getPendingTurn(accepted.pendingId);
-  assert.ok(pending);
-  await assert.rejects(pending.promise, /test provider failed/);
-  store.deletePendingTurn(accepted.pendingId);
-  assert.equal(store.getPendingTurn(accepted.pendingId), undefined);
-});
-
 
 test("episode expiry frees capacity while active plans refresh their lifetime", () => {
   let now = 1_000_000;

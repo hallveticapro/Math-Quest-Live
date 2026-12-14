@@ -26,8 +26,7 @@ import {
 import type { PreparedTurnResult } from "./storyRouteTypes.js";
 import {
   createPendingTurn,
-  deletePendingTurn,
-  getPendingTurn,
+  consumePendingTurn,
   readStoryTimeoutMs,
   resolveEpisodePlan,
   storeEpisodePlan,
@@ -181,8 +180,6 @@ router.post("/prepare", (req, res) => {
 
   const clientKey = req.ip ?? "unknown";
   const stored = createPendingTurn({
-    kind: parsed.kind,
-    turn: parsed.turn,
     clientKey,
     episodeId: parsed.episodeId,
     generate: () => generatePreparedTurn(parsed).catch((err) => {
@@ -210,18 +207,14 @@ router.post("/resolve", async (req, res) => {
     return;
   }
 
-  const pending = getPendingTurn(pendingId);
-  if (!pending) {
-    res.status(404).json({ error: "Prepared turn not found" });
-    return;
-  }
-
   try {
-    const result = await pending.promise;
-    deletePendingTurn(pendingId);
+    const result = await consumePendingTurn(pendingId);
+    if (!result) {
+      res.status(404).json({ error: "Prepared turn not found" });
+      return;
+    }
     res.json(result);
   } catch (err) {
-    deletePendingTurn(pendingId);
     req.log.error({ err, pendingId }, "Failed to resolve prepared turn");
     res.status(500).json({ error: "Prepared turn failed" });
   }
