@@ -59,3 +59,20 @@ These checks ran during the December 14 iterations on a Linux host. Device and b
 - With four long seasonal sessions sharing one request budget, the earlier in-progress client received 47 HTTP 429s across 60 pages. The client that switches to built-in pages received three, one per affected game, and kept all 60 titles in sequence. This compares two development iterations under the same limits.
 - Exercised a rootless local Docker build on loopback with an empty key, a read-only filesystem, no capabilities and a 512 MiB limit. Checked the unprivileged user, health, HTML, compressed script, both epilogues and the three-choice Winter Lights opening.
 - Played and rendered audio through browser Web Audio and a virtual output. Measured tracks separately from feedback mixes. See [music and feedback](ASSETS.md#music-and-feedback). Speech tests use deterministic browser doubles. No physical device lab, live screen-reader session, paid provider request or public deployment was part of this run.
+
+## Measured results
+
+On December 14, the production build at `3422998` passed all 174 unit and integration tests and 47 browser journeys each on Chromium, Firefox and WebKit. The frozen install, generated client comparison, type checks, build and three content validators also passed. The two dependency audits reported 11 production findings and 85 across the whole workspace at baseline. Both returned zero on the updated lockfile that day.
+
+| Median | Desktop before | Desktop after | Phone before | Phone after |
+| --- | ---: | ---: | ---: | ---: |
+| First contentful paint | 928 ms | 592 ms | 916 ms | 592 ms |
+| Launch to first choice | 754 ms | 151 ms | 751 ms | 144 ms |
+| JavaScript transferred | 503.9 kB | 159.0 kB | 503.9 kB | 159.0 kB |
+| Title screen transferred | 563.8 kB | 401.8 kB | 563.8 kB | 368.2 kB |
+
+These are local measurements against `41e5a8d`. Both production servers used the built-in story path with no provider key. Each column uses seven fresh Chromium contexts, with build order alternating by round. One earlier warm-up round overlapped a browser test and is excluded. The desktop viewport was 1280 × 800 and the phone viewport was 390 × 844. Both used a 1× pixel ratio, 4× CPU slowdown, 8 Mb/s down, 4 Mb/s up and 60 ms latency. External font hosts were blocked for both builds.
+
+First choice time starts with the Quick Start button that rolls a hero and ends at the first animation frame with an enabled choice. Transfer counts include same-origin responses on the title screen, in decimal kB. The server now serves compressed scripts. The decoded JavaScript grew slightly, from 503.9 to 505.4 kB. The title also includes local fonts and illustrations.
+
+A separate Node 22.24 benchmark checked story validation with 208 inputs in 11 alternating batches per version, 15 passes per batch. The median cost per validation went from 89.70 to 5.20 microseconds. This measures a single operation, separate from the browser timings.
