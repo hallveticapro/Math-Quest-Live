@@ -1,7 +1,42 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+import { promisify } from "node:util";
+import { readFile, writeFile } from "node:fs/promises";
+import { brotliCompress, constants, gzip } from "node:zlib";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
+
+function precompressedAssets(): Plugin {
+  const compressBrotli = promisify(brotliCompress);
+  const compressGzip = promisify(gzip);
+  return {
+    name: "precompressed-assets",
+    apply: "build",
+    async writeBundle(options, bundle) {
+      if (!options.dir)
+        throw new Error("Precompressed assets require an output directory");
+      const outputDir = options.dir;
+      await Promise.all(
+        Object.values(bundle)
+          .filter((asset) => /\.(?:js|css)$/.test(asset.fileName))
+          .map(async (asset) => {
+            const filePath = path.resolve(outputDir, asset.fileName);
+            const source = await readFile(filePath);
+            const [br, gz] = await Promise.all([
+              compressBrotli(source, {
+                params: { [constants.BROTLI_PARAM_QUALITY]: 10 },
+              }),
+              compressGzip(source, { level: 9 }),
+            ]);
+            await Promise.all([
+              writeFile(`${filePath}.br`, br),
+              writeFile(`${filePath}.gz`, gz),
+            ]);
+          }),
+      );
+    },
+  };
+}
 
 const rawPort = process.env.FRONTEND_PORT ?? "18567";
 
@@ -35,10 +70,7 @@ const allowedHosts = readAllowedHosts();
 
 export default defineConfig({
   base: basePath,
-  plugins: [
-    react(),
-    tailwindcss(),
-  ],
+  plugins: [react(), tailwindcss(), precompressedAssets()],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),

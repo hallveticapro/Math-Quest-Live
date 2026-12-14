@@ -1,3 +1,4 @@
+import type { ServerResponse } from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import express, { type Express } from "express";
@@ -6,6 +7,7 @@ import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
 import { createRateLimit } from "./lib/rateLimit";
+import { precompressedStatic } from "./precompressedStatic";
 
 const app: Express = express();
 
@@ -75,24 +77,27 @@ if (process.env.NODE_ENV === "production") {
         "Content-Security-Policy",
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'",
       );
-      res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+      res.setHeader(
+        "Permissions-Policy",
+        "camera=(), microphone=(), geolocation=()",
+      );
       next();
     });
-    app.use(
-      express.static(staticDir, {
-        index: false,
-        setHeaders(res, filePath) {
-          const relativePath = path.relative(staticDir, filePath);
-          const fingerprinted =
-            relativePath.startsWith(`assets${path.sep}`) &&
-            /-[A-Za-z0-9_-]{8,}\.[^.]+$/.test(filePath);
-          res.setHeader(
-            "Cache-Control",
-            fingerprinted ? "public, max-age=31536000, immutable" : "no-cache",
-          );
-        },
-      }),
-    );
+    const staticOptions = {
+      index: false as const,
+      setHeaders(res: ServerResponse, filePath: string) {
+        const relativePath = path.relative(staticDir, filePath);
+        const fingerprinted =
+          relativePath.startsWith(`assets${path.sep}`) &&
+          /-[A-Za-z0-9_-]{8,}\.[^.]+$/.test(filePath);
+        res.setHeader(
+          "Cache-Control",
+          fingerprinted ? "public, max-age=31536000, immutable" : "no-cache",
+        );
+      },
+    };
+    app.use(precompressedStatic(staticDir, staticOptions.setHeaders));
+    app.use(express.static(staticDir, staticOptions));
 
     app.get(/^(?!\/api(?:\/|$)).*/, (req, res, next) => {
       let requestPath: string;
