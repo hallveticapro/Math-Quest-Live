@@ -29,7 +29,12 @@ test("each setup question takes one tab stop and accepts arrows, Space and Enter
       const selected = await options.last().boundingBox();
       const footer = await page.locator("footer").boundingBox();
       expect(selected!.y + selected!.height).toBeLessThanOrEqual(footer!.y);
+      await page.keyboard.press("Home");
+      await expect(options.first()).toBeChecked();
+      await page.keyboard.press("End");
+      await expect(options.last()).toBeChecked();
       await page.keyboard.press("ArrowRight");
+      await expect(options.first()).toBeChecked();
     }
     await page.keyboard.press("ArrowRight");
     const next = options.nth(index + 1);
