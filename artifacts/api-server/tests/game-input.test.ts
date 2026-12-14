@@ -351,6 +351,8 @@ test("ending chapters and story state obey the same public bounds as turns", asy
     { turn: 0 },
     { turn: 9 },
     { turn: 2.5 },
+    { chosenAction: " " },
+    { chosenAction: "x".repeat(91) },
     { storySummary: " " },
     { storySummary: "x".repeat(1601) },
     { storyHistory: "x".repeat(12001) },

@@ -99,7 +99,7 @@ function parseJSON(text: string): unknown {
 async function generatePreparedTurn(data: ParsedPrepareBody): Promise<PreparedTurnResult> {
   const episodePlan = resolveEpisodePlan(data, data.episodeId);
   if (data.kind === "ending") {
-    const fallbackEnding = buildGenreFallbackEnding(episodePlan, data.hero.name);
+    const fallbackEnding = buildGenreFallbackEnding(episodePlan, data.hero.name, data.chosenAction);
     if (!openai) return { kind: "ending", turn: data.turn, data: fallbackEnding };
     const prompt = buildEndingPrompt({
       hero: data.hero,
@@ -195,7 +195,7 @@ router.post("/prepare", (req, res) => {
       req.log.error({ err, kind: parsed.kind, turn: parsed.turn }, "Prepared turn generation failed");
       const plan = resolveEpisodePlan(parsed, parsed.episodeId);
       return parsed.kind === "ending"
-        ? { kind: "ending" as const, turn: parsed.turn, data: buildGenreFallbackEnding(plan, parsed.hero.name) }
+        ? { kind: "ending" as const, turn: parsed.turn, data: buildGenreFallbackEnding(plan, parsed.hero.name, parsed.chosenAction) }
         : { kind: "turn" as const, turn: parsed.turn, data: buildGenreFallbackScene(plan, { ...parsed, heroName: parsed.hero.name }) };
     }),
   });
@@ -355,6 +355,7 @@ router.post("/ending", async (req, res) => {
     !Number.isInteger(parsed.data.turn) ||
     parsed.data.turn < 1 ||
     parsed.data.turn > parsed.data.maxTurns ||
+    (parsed.data.chosenAction !== undefined && !isValidStoryStateText(parsed.data.chosenAction, 90)) ||
     !Number.isInteger(parsed.data.mathSolved) ||
     parsed.data.mathSolved < 0 ||
     parsed.data.mathSolved > parsed.data.maxTurns ||
@@ -367,7 +368,7 @@ router.post("/ending", async (req, res) => {
 
   try {
     const episodePlan = resolveEpisodePlan(parsed.data, parsed.data.episodeId);
-    const fallbackEnding = buildGenreFallbackEnding(episodePlan, parsed.data.hero.name);
+    const fallbackEnding = buildGenreFallbackEnding(episodePlan, parsed.data.hero.name, parsed.data.chosenAction);
     if (!openai) {
       res.json(fallbackEnding);
       return;
@@ -402,7 +403,7 @@ router.post("/ending", async (req, res) => {
   } catch (err) {
     req.log.error({ err }, "Failed to generate ending");
     const episodePlan = resolveEpisodePlan(parsed.data, parsed.data.episodeId);
-    res.json(buildGenreFallbackEnding(episodePlan, parsed.data.hero.name));
+    res.json(buildGenreFallbackEnding(episodePlan, parsed.data.hero.name, parsed.data.chosenAction));
   }
 });
 

@@ -1,35 +1,10 @@
-export type QuestGenre =
-  | "Fantasy"
-  | "Space Adventure"
-  | "Mystery"
-  | "Pirate Adventure"
-  | "Jungle Adventure"
-  | "Underwater Adventure"
-  | "Sky Islands"
-  | "Clockwork / Invention"
-  | "Ancient Ruins"
-  | "Spooky Mystery / Friendly Ghosts"
-  | "Tiny World"
-  | "Magical School"
-  | "Snack Escape"
-  | "Crystal Caverns"
-  | "Clockwork City"
-  | "Jungle Ruins"
-  | "Undersea Kingdom"
-  | "Moon Base Mystery"
-  | "Enchanted Library"
-  | "Candy Kingdom"
-  | "Dinosaur Valley"
-  | "Miniature Backyard Quest"
-  | "Rainbow Railway"
-  | "Pop Band Quest";
-
 export type GenreProfile = {
   settings: string[];
   objectives: string[];
   helpers: string[];
   details: string[];
   avoid: string;
+  direction?: string;
 };
 
 export type QuestOpening = {
@@ -44,7 +19,7 @@ export type QuestOpening = {
 
 export const SURPRISE_GENRE = "Surprise Me!";
 
-const BASE_GENRE_PROFILES: Record<QuestGenre, GenreProfile> = {
+const BASE_GENRE_PROFILES = {
   Fantasy: {
     settings: ["a moonlit castle garden", "a crystal forest", "a floating wizard tower", "a valley of singing stones"],
     objectives: ["restore a missing glow to the guardian lantern", "wake the sleepy bridge before sunset", "return a lost map rune to its page", "help a shy dragon find the courage to ask for help"],
@@ -213,9 +188,38 @@ const BASE_GENRE_PROFILES: Record<QuestGenre, GenreProfile> = {
     details: ["light sticks glow in safe rainbow patterns", "costume racks sparkle with storybook colors", "the beat board flashes cheerful clues", "fans are represented by friendly star-shaped lanterns"],
     avoid: "real celebrities, real music groups, romance, crushes, fame pressure, rivalry meanness, unsafe crowds, stage accidents",
   },
-};
+} satisfies Record<string, GenreProfile>;
 
-const GENRE_PROFILE_EXPANSIONS: Record<QuestGenre, Pick<GenreProfile, "settings" | "objectives" | "helpers" | "details">> = {
+export type ClassicQuestGenre = keyof typeof BASE_GENRE_PROFILES;
+export const CLASSIC_QUEST_GENRES = Object.keys(BASE_GENRE_PROFILES) as ClassicQuestGenre[];
+
+const SEASONAL_PROFILES = {
+  "Winter Lights": {
+    settings: ["the snow arch at Pine Hollow", "a lantern bridge in Snowbell Valley", "the village of Blueberry Hill", "a snowy lodge beside Mirror Lake"],
+    objectives: ["bring color back to the northern lights", "wake the missing colors in the sky", "paint the winter sky with music"],
+    helpers: ["Pip", "Flurry", "Tumble", "Wisp"],
+    details: ["the icicles hum in the breeze", "a blue light ripples across the snow", "the falling snow sparkles like glass", "a tiny ice chime plays a single note"],
+    avoid: "thin ice, unsafe cold, getting lost, dangerous weather, holiday traditions",
+    direction: "Winter Lights is a winter nature story, independent of all holidays. The named helper is a white arctic fox in a teal scarf. Begin with blue northern lights and ice chimes. Visit a crystal cave and the hilltop observatory. Restore a colorful aurora through listening and cooperation.",
+  },
+  "Christmas Express": {
+    settings: ["Cinnamon Station", "the snowy station in Tinsel Town", "a Christmas market beside the tracks", "the pine-covered platform at Merrybrook"],
+    objectives: ["decorate the town Christmas tree together", "bring the village's handmade ornaments to the Christmas tree", "light up the town square for Christmas"],
+    helpers: ["Button", "Holly", "Biscuit", "Penny"],
+    details: ["a golden bell rings twice", "a red ribbon dances in the steam", "snow settles on a green wreath", "a paper star twirls in the window"],
+    avoid: "danger on the tracks, gift pressure, assumptions about what families celebrate",
+    direction: "Christmas Express is a secular community Christmas story about kindness and handmade decorations. The named helper is a robin conductor in a green cap. Travel on a red train to a craft workshop, across a snowy valley, then to a town tree. Include everyone without assuming that the reader celebrates Christmas. Keep characters and songs original.",
+  },
+} satisfies Record<string, GenreProfile>;
+
+export type SeasonalGenre = keyof typeof SEASONAL_PROFILES;
+export type QuestGenre = ClassicQuestGenre | SeasonalGenre;
+
+export function isSeasonalGenre(genre: string): genre is SeasonalGenre {
+  return Object.hasOwn(SEASONAL_PROFILES, genre);
+}
+
+const GENRE_PROFILE_EXPANSIONS: Record<ClassicQuestGenre, Pick<GenreProfile, "settings" | "objectives" | "helpers" | "details">> = {
   Fantasy: {
     settings: ["a lantern-lit hedge maze", "a starlit dragon library", "a silver bridge over a whispering brook", "a meadow of floating spellbooks", "a mountain village of glowing windows", "a courtyard where banners sing softly", "a moonbeam ferry dock", "a willow grove with crystal doorways", "a festival tent beside a fairy ring", "a snow-dusted tower balcony"],
     objectives: ["find the crown-shaped key for the welcome gate", "help the moonbeam ferry remember its route", "restore color to the festival banners", "guide a lost lantern back to its post", "arrange the spellbook pages before twilight", "mend the silver bridge with puzzle stones", "wake the gentle fountain song", "return a wishing pebble to the brook", "help the banner choir practice safely", "match star charms to the tower windows"],
@@ -363,11 +367,11 @@ const GENRE_PROFILE_EXPANSIONS: Record<QuestGenre, Pick<GenreProfile, "settings"
 };
 
 function expandGenreProfiles(
-  baseProfiles: Record<QuestGenre, GenreProfile>,
-  expansions: Record<QuestGenre, Pick<GenreProfile, "settings" | "objectives" | "helpers" | "details">>,
-): Record<QuestGenre, GenreProfile> {
+  baseProfiles: Record<ClassicQuestGenre, GenreProfile>,
+  expansions: Record<ClassicQuestGenre, Pick<GenreProfile, "settings" | "objectives" | "helpers" | "details">>,
+): Record<ClassicQuestGenre, GenreProfile> {
   return Object.fromEntries(
-    (Object.keys(baseProfiles) as QuestGenre[]).map((genre) => {
+    CLASSIC_QUEST_GENRES.map((genre) => {
       const baseProfile = baseProfiles[genre];
       const expansion = expansions[genre];
       return [
@@ -381,10 +385,13 @@ function expandGenreProfiles(
         },
       ];
     }),
-  ) as Record<QuestGenre, GenreProfile>;
+  ) as Record<ClassicQuestGenre, GenreProfile>;
 }
 
-export const GENRE_PROFILES = expandGenreProfiles(BASE_GENRE_PROFILES, GENRE_PROFILE_EXPANSIONS);
+export const GENRE_PROFILES: Record<QuestGenre, GenreProfile> = {
+  ...expandGenreProfiles(BASE_GENRE_PROFILES, GENRE_PROFILE_EXPANSIONS),
+  ...SEASONAL_PROFILES,
+};
 
 export const QUEST_GENRES = Object.keys(GENRE_PROFILES) as QuestGenre[];
 export const ALLOWED_ADVENTURE_SEEDS = [SURPRISE_GENRE, ...QUEST_GENRES] as const;

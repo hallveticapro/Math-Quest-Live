@@ -478,6 +478,7 @@ function GameApp() {
           episodeId: state.episodeId ?? undefined,
           storySummary: state.storySummary,
           storyHistory: historyWithChosenAction(state.storyHistory, state.chosenAction),
+          chosenAction: state.chosenAction ?? undefined,
           mathSolved: newMathSolved,
         }, { signal }));
       } catch {

@@ -165,3 +165,21 @@ test("no-key routes preserve the same authored chapters through direct and prepa
     }
   }
 });
+
+test("all final choices have different outcomes without reflecting unrecognized text", async () => {
+  for (const adventureSeed of QUEST_GENRES) {
+    const data = { ...common, adventureSeed, maxTurns: 8 };
+    const plan = createEpisodePlan(data);
+    const final = buildGenreFallbackScene(plan, { turn: 8, maxTurns: 8, heroName: "Astra" });
+    const endings = final.choices.map(({ label }) => buildGenreFallbackEnding(plan, "Astra", label));
+    assert.ok(endings.every(checkEndingSafety));
+    assert.equal(new Set(endings.map(ending => ending.endingText)).size, 3, adventureSeed);
+    assert.deepEqual(buildGenreFallbackEnding(plan, "Astra", "UNKNOWN_CHOICE"), buildGenreFallbackEnding(plan, "Astra"));
+
+    const { episodeId, storySummary } = await post("/start", data);
+    const legacyBody = { ...data, episodeId, storySummary, turn: 8, mathSolved: 8 };
+    const legacyEnding = await post("/ending", legacyBody);
+    assert.equal(checkEndingSafety(legacyEnding), true);
+    assert.deepEqual(await post("/ending", { ...legacyBody, chosenAction: "UNKNOWN_CHOICE" }), legacyEnding);
+  }
+});

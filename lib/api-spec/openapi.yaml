@@ -525,6 +525,10 @@ components:
           type: string
         episodeId:
           type: string
+        chosenAction:
+          type: string
+          description: The selected final story choice, when available.
+          maxLength: 90
         mathSolved:
           type: integer
       required:

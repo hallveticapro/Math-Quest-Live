@@ -24,6 +24,12 @@ function ancestrySafetyNote(context: ImageRequestContext) {
 
 function adventureSafetyNote(context: ImageRequestContext) {
   const adventureSeed = context.adventureSeed.trim().toLowerCase();
+  if (adventureSeed.startsWith("winter lights")) {
+    return "A winter nature adventure with ice chimes, luminous northern lights, snowy pines and a friendly white arctic fox in a teal scarf. Keep this world free of holiday symbols.";
+  }
+  if (adventureSeed.startsWith("christmas express")) {
+    return "A festive snowy Christmas village, a crimson train with golden trim, a robin conductor in a tiny green cap, handmade paper stars and decorated evergreen trees. Focus on neighbors helping each other. No religious imagery or recognizable characters.";
+  }
   if (adventureSeed.includes("snack escape")) {
     return "For Snack Escape, show silly cartoon picnic or kitchen escape energy only; no biting, chewing, mouths about to eat anyone, injuries, horror, or realistic danger.";
   }

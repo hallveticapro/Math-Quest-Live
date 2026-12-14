@@ -186,5 +186,10 @@ export interface GetEndingBody {
   storySummary: string;
   storyHistory?: string;
   episodeId?: string;
+  /**
+   * The selected final story choice, when available.
+   * @maxLength 90
+   */
+  chosenAction?: string;
   mathSolved: number;
 }

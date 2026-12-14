@@ -1,4 +1,4 @@
-import { GENRE_PROFILES, QUEST_GENRES, SURPRISE_GENRE, type QuestGenre, type QuestOpening } from "./storyData.js";
+import { CLASSIC_QUEST_GENRES, GENRE_PROFILES, QUEST_GENRES, SURPRISE_GENRE, type QuestGenre, type QuestOpening } from "./storyData.js";
 export { ALLOWED_ADVENTURE_SEEDS } from "./storyData.js";
 
 interface HeroInfo {
@@ -126,8 +126,8 @@ export function countQuestOpeningCombinations() {
 
 export function resolveSeed(adventureSeed: string) {
   const requested =
-    adventureSeed === SURPRISE_GENRE || !(adventureSeed in GENRE_PROFILES)
-      ? pickOne(QUEST_GENRES)
+    adventureSeed === SURPRISE_GENRE || !Object.hasOwn(GENRE_PROFILES, adventureSeed)
+      ? pickOne(CLASSIC_QUEST_GENRES)
       : (adventureSeed as QuestGenre);
   const profile = GENRE_PROFILES[requested];
 
@@ -175,6 +175,7 @@ export function createEpisodePlan(data: StartGameData): EpisodePlan {
   const reading = getReadingGuidance(data.difficulty);
   const lengthLabel = getQuestLengthLabel(data.maxTurns);
   const popBandCrewLabel = getPopBandCrewLabel(hero.pronouns);
+  const direction = GENRE_PROFILES[seed.genre].direction;
 
   return {
     episodeTitle: `${seed.name}: ${hero.name}'s ${lengthLabel}`,
@@ -190,6 +191,7 @@ export function createEpisodePlan(data: StartGameData): EpisodePlan {
       `Opening detail: ${seed.detail}`,
       `Avoid: ${seed.avoid}`,
       `Hero flavor: ${hero.name} is a ${hero.ancestry} ${hero.className}.`,
+      ...(direction ? [direction] : []),
       ...(seed.genre === "Pop Band Quest"
         ? [`Pop Band Quest flavor: frame the main performance crew as a ${popBandCrewLabel}. Keep the story about teamwork, rehearsals, stage clues, costumes, light sticks, choreography, and joyful performance. Do not reference real bands, real idols, K-pop brands, romance, crushes, fame pressure, or fan behavior.`]
         : []),

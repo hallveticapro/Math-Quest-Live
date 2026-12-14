@@ -272,6 +272,8 @@ export const ResolvePreparedGameStepResponse = zod.union([
  * Generates the final ending scene after the configured number of math-gated chapters
  * @summary Generate the adventure ending
  */
+export const getEndingBodyChosenActionMax = 90;
+
 export const GetEndingBody = zod.object({
   hero: zod.object({
     name: zod.string(),
@@ -286,6 +288,11 @@ export const GetEndingBody = zod.object({
   storySummary: zod.string(),
   storyHistory: zod.string().optional(),
   episodeId: zod.string().optional(),
+  chosenAction: zod
+    .string()
+    .max(getEndingBodyChosenActionMax)
+    .optional()
+    .describe("The selected final story choice, when available."),
   mathSolved: zod.number(),
 });
 
