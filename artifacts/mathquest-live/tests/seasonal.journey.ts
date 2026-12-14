@@ -136,3 +136,30 @@ test("the winter shortcut is seasonal and teachers can still choose a winter sto
   await page.getByTestId("button-setup-next").click();
   await expect(page.getByRole("heading", { name: "The Last Blue Ribbon" })).toBeVisible();
 });
+
+test("a disconnection after the opening still leads to the Christmas badge", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByTestId("button-mute").click();
+  await page.getByTestId("button-quick-start").click();
+  await page.getByRole("button", { name: "Christmas Express", exact: true }).click();
+  await page.getByTestId("button-quick-start-easy").click();
+  await page.getByTestId("button-quick-start-length-quick").click();
+  await page.getByTestId("button-randomize-hero-begin").click();
+  await expect(page.getByRole("heading", { name: "The Robin in the Green Cap" })).toBeVisible();
+
+  const attempts: string[] = [];
+  page.on("request", request => {
+    if (request.url().includes("/api/game/")) attempts.push(new URL(request.url()).pathname);
+  });
+  await context.setOffline(true);
+  for (let i = 0; i < 8; i++) {
+    await selectAction(page, false, "C");
+    await solveGate(page);
+    if (i === 0) await expect(page.locator(".quest-prose")).toContainText("A star-shaped patch of glitter");
+  }
+  await expect(page.getByText("8 / 8 challenges solved")).toBeVisible();
+  await expect(page.getByText(/earned the Christmas Star Keeper badge/)).toBeVisible();
+  await expect(page.locator(".ending-header svg")).toBeVisible();
+  expect(attempts).toEqual(["/api/game/prepare", "/api/game/turn"]);
+});

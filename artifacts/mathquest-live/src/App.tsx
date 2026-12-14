@@ -11,6 +11,9 @@ import {
   type PrepareGameStepResponse,
   type StoryTurnResponse,
 } from "@workspace/api-client-react";
+import {
+  buildGenreFallbackEnding, buildGenreFallbackScene, createLocalPlan, type StoryPlan,
+} from "@workspace/quest-stories";
 import { GameState, INITIAL_STATE, Hero } from "./types";
 import {
   getEligibleVarietyGroups,
@@ -46,19 +49,12 @@ import {
   type QuickStartSession,
 } from "./quickStart";
 
-const FALLBACK_SCENE = {
-  sceneTitle: "The Puzzle Path",
-  storyText:
-    "The path ahead glows with gentle puzzle magic. Your hero studies the symbols and notices three safe ways forward.",
-  choices: [
-    { id: "A", label: "Study the symbols carefully" },
-    { id: "B", label: "Ask a friendly guide for help" },
-    { id: "C", label: "Look for a hidden pattern" },
-  ],
-  storySummary:
-    "The hero is following a safe puzzle path and solving challenges.",
-  safetyRating: "kid_safe",
-};
+function continuePlan(plan: StoryPlan, opening: StoryTurnResponse["bookOpening"]): StoryPlan {
+  if (!opening) return plan;
+  const { setting, objective, helpers, detail } = opening;
+  if (![setting, objective, helpers, detail].every(value => typeof value === "string" && value.trim())) return plan;
+  return { opening: { genre: plan.opening.genre, setting, objective, helpers, detail } };
+}
 
 function getMathStoryFlavor(problem: MathProblem) {
   const text = `${problem.skill} ${problem.problemType}`.toLowerCase();
@@ -185,12 +181,7 @@ export default function App() {
     pendingStartRef.current = {
       key,
       requests,
-      promise: requests.run(signal => startGame({ hero, difficulty, adventureSeed, maxTurns }, { signal })).catch(
-        (err: unknown) => {
-          if (!requests.cancelled) console.warn("Prepared intro failed; falling back to reveal-time start.", err);
-          return null;
-        },
-      ),
+      promise: requests.run(signal => startGame({ hero, difficulty, adventureSeed, maxTurns }, { signal })).catch(() => null),
     };
   };
 
@@ -259,6 +250,7 @@ export default function App() {
     const pendingStart = pendingStartRef.current?.key === key ? pendingStartRef.current : null;
     const requests = pendingStart?.requests ?? replaceQuestRequests();
     pendingStartRef.current = null;
+    const plan = createLocalPlan(adventureSeed);
     playTransition();
     usedProblemSignaturesRef.current = new Set();
     usedProblemVarietyGroupsRef.current = new Set();
@@ -266,6 +258,7 @@ export default function App() {
     setState((s) => ({
       ...s,
       bookStartedAt: null,
+      bookPlan: plan,
       hero,
       difficulty,
       adventureSeed,
@@ -293,58 +286,27 @@ export default function App() {
       screen: "game",
     }));
 
-    const preparedStart = pendingStart?.promise ?? requests.run(signal =>
-      startGame({ hero, difficulty, adventureSeed, maxTurns }, { signal }),
-    );
-
-    preparedStart
-      .then(async (res) => {
-        if (!isCurrentQuest(requests)) return;
-        const startResult =
-          res ??
-          (await requests.run(signal => startGame({ hero, difficulty, adventureSeed, maxTurns }, { signal })));
-
-        if (!isCurrentQuest(requests)) return;
-        setState((s) => ({
-          ...s,
-          isLoading: false,
-          sceneTitle: startResult.sceneTitle,
-          storyText: startResult.storyText,
-          illustration: startResult.image ?? null,
-          choices: startResult.choices,
-          episodeId: startResult.episodeId ?? null,
-          storySummary: startResult.storySummary,
-          storyHistory: sceneHistoryEntry(
-            "Intro",
-            startResult.sceneTitle,
-            startResult.storyText,
-          ),
-        }));
-      })
-      .catch(() => {
-        if (!isCurrentQuest(requests)) return;
-        setState((s) => ({
-          ...s,
-          isLoading: false,
-          bookStartedAt: 1,
-          sceneTitle: FALLBACK_SCENE.sceneTitle,
-          storyText: FALLBACK_SCENE.storyText,
-          illustration: null,
-          choices: FALLBACK_SCENE.choices,
-          episodeId: null,
-          storySummary: FALLBACK_SCENE.storySummary,
-          storyHistory: sceneHistoryEntry(
-            "Intro",
-            FALLBACK_SCENE.sceneTitle,
-            FALLBACK_SCENE.storyText,
-          ),
-        }));
-      })
-      .finally(() => {
-        if (isCurrentQuest(requests)) {
-          startLockRef.current = false;
-        }
-      });
+    void requests.reveal<StoryTurnResponse>(
+      async () => pendingStart?.promise ?? null,
+      signal => startGame({ hero, difficulty, adventureSeed, maxTurns }, { signal }),
+      () => buildGenreFallbackScene(plan, { turn: 1, maxTurns, heroName: hero.name }),
+    ).then(result => {
+      if (!result || !isCurrentQuest(requests)) return;
+      setState(s => ({
+        ...s,
+        isLoading: false,
+        bookStartedAt: requests.usingBook ? 1 : null,
+        bookPlan: continuePlan(plan, result.bookOpening),
+        sceneTitle: result.sceneTitle,
+        storyText: result.storyText,
+        illustration: result.image ?? null,
+        choices: result.choices,
+        episodeId: result.episodeId ?? null,
+        storySummary: result.storySummary,
+        storyHistory: sceneHistoryEntry("Intro", result.sceneTitle, result.storyText),
+      }));
+      startLockRef.current = false;
+    });
   };
 
   const handleQuickStart = (difficulty: string, maxTurns: number, world: QuickWorld) => {
@@ -376,7 +338,7 @@ export default function App() {
     playClick();
     const isEnding = state.turn >= state.maxTurns;
     const mathProblem = generateSessionMathProblem(state.difficulty);
-    pendingPreparationRef.current = requests.run(signal => prepareGameStep({
+    pendingPreparationRef.current = requests.usingBook ? null : requests.run(signal => prepareGameStep({
       kind: isEnding ? PrepareGameStepBodyKind.ending : PrepareGameStepBodyKind.turn,
       hero: state.hero,
       difficulty: state.difficulty,
@@ -389,10 +351,7 @@ export default function App() {
       chosenAction: choiceLabel,
       mathSolved: isEnding ? state.mathSolved + 1 : undefined,
       lastMathSkill: buildSafeMathSkillMetadata(mathProblem),
-    }, { signal }), 15_000).catch((err: unknown) => {
-      if (!requests.cancelled) console.warn("Prepared turn failed; falling back to reveal-time generation.", err);
-      return null;
-    });
+    }, { signal }), 15_000).catch(() => null);
 
     setState((s) => ({
       ...s,
@@ -454,40 +413,28 @@ export default function App() {
     if (!requests || !isCurrentQuest(requests)) return;
     const preparation = pendingPreparationRef.current;
     pendingPreparationRef.current = null;
-    let result: EndingResponse;
-    try {
-      const prepared = await preparation;
-      if (!isCurrentQuest(requests)) return;
-      if (!prepared || prepared.kind !== "ending") throw new Error("Prepared ending unavailable");
-      const resolved = await requests.run(signal => resolvePreparedGameStep({ pendingId: prepared.pendingId }, { signal }));
-      if (resolved.kind !== "ending") throw new Error("Prepared response did not contain an ending");
-      result = resolved.data;
-    } catch {
-      if (!isCurrentQuest(requests)) return;
-      try {
-        result = await requests.run(signal => getEnding({
-          hero: state.hero,
-          difficulty: state.difficulty,
-          adventureSeed: state.adventureSeed,
-          turn: state.turn,
-          maxTurns: state.maxTurns,
-          episodeId: state.episodeId ?? undefined,
-          storySummary: state.storySummary,
-          storyHistory: historyWithChosenAction(state.storyHistory, state.chosenAction),
-          chosenAction: state.chosenAction ?? undefined,
-          mathSolved: newMathSolved,
-        }, { signal }));
-      } catch {
-        if (!isCurrentQuest(requests)) return;
-        result = {
-          endingTitle: "A Triumphant Return",
-          endingText: "You have completed your journey through the magical lands and returned safely home, wiser and stronger than before.",
-          badge: "Star of Logic",
-          safetyRating: "kid_safe",
-        };
-      }
-    }
-    if (!isCurrentQuest(requests)) return;
+    const result = await requests.reveal<EndingResponse>(
+      async () => {
+        const prepared = await preparation;
+        if (!prepared || prepared.kind !== "ending" || prepared.turn !== state.turn) return null;
+        const resolved = await requests.run(signal => resolvePreparedGameStep({ pendingId: prepared.pendingId }, { signal }));
+        return resolved.kind === "ending" && (resolved.turn == null || resolved.turn === state.turn) ? resolved.data : null;
+      },
+      signal => getEnding({
+        hero: state.hero,
+        difficulty: state.difficulty,
+        adventureSeed: state.adventureSeed,
+        turn: state.turn,
+        maxTurns: state.maxTurns,
+        episodeId: state.episodeId ?? undefined,
+        storySummary: state.storySummary,
+        storyHistory: historyWithChosenAction(state.storyHistory, state.chosenAction),
+        chosenAction: state.chosenAction ?? undefined,
+        mathSolved: newMathSolved,
+      }, { signal }),
+      () => buildGenreFallbackEnding(state.bookPlan, state.hero.name, state.chosenAction ?? undefined),
+    );
+    if (!result || !isCurrentQuest(requests)) return;
     setState(s => ({
       ...s,
       isLoading: false,
@@ -511,40 +458,35 @@ export default function App() {
     const preparation = pendingPreparationRef.current;
     pendingPreparationRef.current = null;
     const nextTurn = state.turn + 1;
-    let result: StoryTurnResponse;
-    try {
-      const prepared = await preparation;
-      if (!isCurrentQuest(requests)) return;
-      if (!prepared || prepared.kind !== "turn" || prepared.turn !== nextTurn) throw new Error("Prepared turn unavailable");
-      const resolved = await requests.run(signal => resolvePreparedGameStep({ pendingId: prepared.pendingId }, { signal }));
-      if (resolved.kind !== "turn" || resolved.turn !== nextTurn) throw new Error("Prepared response did not contain the next turn");
-      result = resolved.data;
-    } catch {
-      if (!isCurrentQuest(requests)) return;
-      try {
-        result = await requests.run(signal => takeTurn({
-          hero: state.hero,
-          difficulty: state.difficulty,
-          adventureSeed: state.adventureSeed,
-          turn: nextTurn,
-          maxTurns: state.maxTurns,
-          episodeId: state.episodeId ?? undefined,
-          storySummary: state.storySummary,
-          storyHistory: historyWithChosenAction(state.storyHistory, state.chosenAction),
-          chosenAction: state.chosenAction || "",
-          mathResult: `Solved a ${state.recoveryMode ? "recovery" : "standard"} ${problem.difficulty} problem practicing ${problem.skillLabel || problem.skill}.`,
-        }, { signal }));
-      } catch {
-        if (!isCurrentQuest(requests)) return;
-        setState(s => ({ ...s, bookStartedAt: s.bookStartedAt ?? nextTurn }));
-        result = { ...FALLBACK_SCENE, sceneTitle: `${FALLBACK_SCENE.sceneTitle} (Part ${nextTurn})`, safetyRating: "kid_safe" };
-      }
-    }
-    if (!isCurrentQuest(requests)) return;
+    const result = await requests.reveal<StoryTurnResponse>(
+      async () => {
+        const prepared = await preparation;
+        if (!prepared || prepared.kind !== "turn" || prepared.turn !== nextTurn) return null;
+        const resolved = await requests.run(signal => resolvePreparedGameStep({ pendingId: prepared.pendingId }, { signal }));
+        return resolved.kind === "turn" && resolved.turn === nextTurn ? resolved.data : null;
+      },
+      signal => takeTurn({
+        hero: state.hero,
+        difficulty: state.difficulty,
+        adventureSeed: state.adventureSeed,
+        turn: nextTurn,
+        maxTurns: state.maxTurns,
+        episodeId: state.episodeId ?? undefined,
+        storySummary: state.storySummary,
+        storyHistory: historyWithChosenAction(state.storyHistory, state.chosenAction),
+        chosenAction: state.chosenAction || "",
+        mathResult: `Solved a ${state.recoveryMode ? "recovery" : "standard"} ${problem.difficulty} problem practicing ${problem.skillLabel || problem.skill}.`,
+      }, { signal }),
+      () => buildGenreFallbackScene(state.bookPlan, {
+        turn: nextTurn, maxTurns: state.maxTurns, heroName: state.hero.name, chosenAction: state.chosenAction ?? undefined,
+      }),
+    );
+    if (!result || !isCurrentQuest(requests)) return;
     setState(s => ({
       ...s,
       isLoading: false,
       turn: nextTurn,
+      bookStartedAt: s.bookStartedAt ?? (requests.usingBook ? nextTurn : null),
       sceneTitle: result.sceneTitle,
       storyText: result.storyText,
       illustration: result.image ?? null,
@@ -670,6 +612,7 @@ export default function App() {
           state={state}
           onChoiceSelect={handleChoiceSelect}
           onMathAnswer={handleMathAnswer}
+          onUseBook={() => questRequestsRef.current?.useBook()}
           onExitToTitle={handleExitToTitle}
           topControls={
             <>

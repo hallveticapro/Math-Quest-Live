@@ -24,6 +24,7 @@ interface GameScreenProps {
   onChoiceSelect: (choiceId: string, choiceLabel: string) => void;
   onMathAnswer: (answer: string) => void;
   onExitToTitle: () => void;
+  onUseBook: () => void;
   topControls?: ReactNode;
 }
 
@@ -78,22 +79,33 @@ function shuffledMessages(messages: string[], previous?: string) {
   return pool;
 }
 
-function LoadingPage({ kind }: { kind: LoadingKind }) {
+function LoadingPage({ kind, onUseBook }: { kind: LoadingKind; onUseBook: () => void }) {
+  const [canContinue, setCanContinue] = useState(false);
   const source = kind === "ending" ? ENDING_LOADING_MESSAGES : kind === "intro" ? INTRO_LOADING_MESSAGES : STORY_LOADING_MESSAGES;
   const [messages, setMessages] = useState(() => shuffledMessages(source));
   useEffect(() => {
     const timer = window.setInterval(() => {
       setMessages(queue => queue.length > 1 ? queue.slice(1) : shuffledMessages(source, queue[0]));
     }, LOADING_MESSAGE_INTERVAL_MS);
-    return () => window.clearInterval(timer);
+    const book = window.setTimeout(() => setCanContinue(true), 2 * LOADING_MESSAGE_INTERVAL_MS);
+    return () => {
+      window.clearInterval(timer);
+      window.clearTimeout(book);
+    };
   }, [source]);
 
   return (
-    <section className="quest-panel load-page page-arrive" role="status">
-      <img src="/images/chronicle.webp" width="720" height="720" alt="" />
-      <h1>{kind === "intro" ? "Opening your quest" : kind === "ending" ? "Your quest is complete!" : "Correct!"}</h1>
-      <p>{messages[0]}</p>
+    <section className="quest-panel load-page page-arrive">
+      <img src="/images/chronicle.webp" width="720" height="720" alt="" onError={event => { event.currentTarget.hidden = true; }} />
+      <h1 tabIndex={-1}>{kind === "intro" ? "Opening your quest" : kind === "ending" ? "Your quest is complete!" : "Correct!"}</h1>
+      <p role="status">{messages[0]}</p>
       <div className="loading-bar" aria-hidden="true" />
+      {canContinue && <div className="continue-local">
+        <button type="button" className="mq-focus quiet-action" aria-describedby="continue-detail" onClick={onUseBook}>
+          <BookOpen aria-hidden="true" /> Use built-in story
+        </button>
+        <span id="continue-detail">{kind === "ending" ? "See your ending now." : "Play the rest of this quest without waiting."}</span>
+      </div>}
     </section>
   );
 }
@@ -151,7 +163,7 @@ function StoryPage({ state, onChoiceSelect }: Pick<GameScreenProps, "state" | "o
           </span>
           <ReadAloud text={state.storyText} />
         </div>
-        {state.bookStartedAt === state.turn && <p className="book-notice" role="status">Continuing with the built-in story. You can finish your quest here.</p>}
+        {state.bookStartedAt === state.turn && <p className="book-notice" role="status">Playing the built-in story</p>}
         <h1 className="story-title" tabIndex={-1}>{state.sceneTitle}</h1>
         <div className="quest-prose">{state.storyText.split(/\n\s*\n/).map((paragraph, i) => <p key={i}>{paragraph}</p>)}</div>
       </div>
@@ -273,7 +285,7 @@ function Challenge({ state, problem, onMathAnswer }: Pick<GameScreenProps, "stat
   );
 }
 
-export function GameScreen({ state, onChoiceSelect, onMathAnswer, onExitToTitle, topControls }: GameScreenProps) {
+export function GameScreen({ state, onChoiceSelect, onMathAnswer, onExitToTitle, onUseBook, topControls }: GameScreenProps) {
   const currentPage = useRef<HTMLDivElement>(null);
   const problem = state.currentMathProblem;
   const kind = state.mathSolved >= state.maxTurns ? "ending" : state.mathSolved > 0 ? "story" : "intro";
@@ -285,7 +297,7 @@ export function GameScreen({ state, onChoiceSelect, onMathAnswer, onExitToTitle,
     <main className="quest-shell game-screen" data-world={state.adventureSeed}>
       <QuestHeader state={state} topControls={topControls} onExitToTitle={onExitToTitle} />
       <div className="game-stage" ref={currentPage}>
-        {state.isLoading ? <LoadingPage kind={kind} /> :
+        {state.isLoading ? <LoadingPage kind={kind} onUseBook={onUseBook} /> :
           problem ? <Challenge key={problem.signature} state={state} problem={problem} onMathAnswer={onMathAnswer} /> :
           <StoryPage state={state} onChoiceSelect={onChoiceSelect} />}
       </div>

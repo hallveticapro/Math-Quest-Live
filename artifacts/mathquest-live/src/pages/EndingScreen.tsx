@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { BookOpen, RefreshCw, UserRoundPlus } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Award, BookOpen, RefreshCw, UserRoundPlus } from "lucide-react";
 import type { GameState } from "../types";
 import { playFanfare } from "../lib/sounds";
 import { isSeasonalGenre } from "../adventureOptions";
@@ -22,6 +22,7 @@ export function EndingScreen({ state, onPlayAgain, onNewHero, topControls }: End
   const { endingTitle, endingText, badge, mathSolved, hero, illustration,
     difficulty, maxTurns, practicedSkills, adventureSeed } = state;
   const title = useRef<HTMLHeadingElement>(null);
+  const [missingBadge, setMissingBadge] = useState(false);
 
   useEffect(() => {
     title.current?.focus({preventScroll: true});
@@ -38,7 +39,9 @@ export function EndingScreen({ state, onPlayAgain, onNewHero, topControls }: End
       </header>
       <article className="quest-panel ending-page page-arrive">
         <div className="ending-header">
-          <img alt="" width="380" height="380" src={isSeasonalGenre(adventureSeed) ? worldArt(adventureSeed, "badge") : "/images/reward.webp"} />
+          {missingBadge ? <Award className="reward-emblem" aria-hidden="true" /> :
+            <img className="reward-emblem" alt="" width="380" height="380" onError={() => setMissingBadge(true)}
+              src={isSeasonalGenre(adventureSeed) ? worldArt(adventureSeed, "badge") : "/images/reward.webp"} />}
           <div>
             <span className="chapter-label">Quest complete</span>
             <h1 ref={title} tabIndex={-1}>{endingTitle}</h1>

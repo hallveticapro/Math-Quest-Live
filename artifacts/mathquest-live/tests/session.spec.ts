@@ -186,10 +186,10 @@ test("opening deadline permits the full configured story and cover window", asyn
   await page.getByTestId("button-randomize-hero-begin").click();
   await expect(page.getByTestId("button-exit-quest")).toBeVisible();
   await page.clock.fastForward(240_000);
-  await expect(page.getByRole("heading", { name: "The Puzzle Path", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "The Map Needs a Hero", exact: true })).toHaveCount(0);
   await expect(page.getByTestId("button-choice-A")).toHaveCount(0);
   await page.clock.fastForward(10_001);
-  await expect(page.getByRole("heading", { name: "The Puzzle Path", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The Map Needs a Hero", exact: true })).toBeVisible();
   await expect(page.getByTestId("button-choice-A")).toBeVisible();
 });
 
@@ -228,4 +228,93 @@ test("an abandoned resolution failure cannot start replacement generation", asyn
   await page.waitForTimeout(500);
   expect(directTurns).toBe(0);
   await expect(page.getByRole("heading", { name: "Opening 2", exact: true })).toBeVisible();
+});
+
+async function startWinterQuest(page: Page) {
+  await page.goto("/");
+  await page.getByTestId("button-mute").click();
+  await page.getByTestId("button-quick-start").click();
+  await page.getByRole("button", { name: "Winter Lights", exact: true }).click();
+  await page.getByTestId("button-quick-start-easy").click();
+  await page.getByTestId("button-quick-start-length-quick").click();
+  await page.getByTestId("button-randomize-hero-begin").click();
+}
+
+test("a rate-limited class finishes the same story without retrying each gate", async ({ page }) => {
+  const calls: string[] = [];
+  await page.route("**/api/game/*", route => {
+    const path = new URL(route.request().url()).pathname;
+    calls.push(path);
+    if (path === "/api/game/start") {
+      return route.fulfill({ json: {
+        ...scene("The special opening"),
+        choices: [{ id: "A", label: "Ring the longest chime" }],
+        bookOpening: { setting: "Silver Town", helpers: "Flurry", objective: "find the lights", detail: "the snow shines" },
+      } });
+    }
+    return route.fulfill({ status: 429, json: { error: "rate_limited" } });
+  });
+  await startWinterQuest(page);
+  await expect(page.getByRole("heading", { name: "The special opening" })).toBeVisible();
+  const chapters = new Set<string>();
+  for (let turn = 1; turn <= 8; turn++) {
+    const title = page.locator("h1");
+    await expect(title).toBeVisible();
+    chapters.add(await title.innerText());
+    await selectAction(page);
+    await solveGate(page);
+    if (turn === 1) {
+      await expect(page.getByText("An Answer from the Hill", { exact: true })).toBeVisible();
+      const prose = page.locator(".quest-prose");
+      await expect(prose).toContainText("A low blue note ripples across the snow.");
+      await expect(prose).toContainText("Flurry");
+    }
+  }
+  expect(chapters.size).toBe(8);
+  await expect(page.getByRole("heading", { name: "A Song the Sky Can See" })).toBeVisible();
+  await expect(page.getByText("8 / 8 challenges solved")).toBeVisible();
+  expect(calls).toEqual(["/api/game/start", "/api/game/prepare"]);
+  await page.getByTestId("button-play-again").click();
+  await expect(page.getByRole("heading", { name: "The special opening" })).toBeVisible();
+  expect(calls).toHaveLength(3);
+});
+
+test("students can leave a stalled opening for an illustrated built-in quest", async ({ page }) => {
+  await page.addInitScript(() => {
+    const fetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      if (!String(input).endsWith("/api/game/start")) return fetch(input, init);
+      init?.signal?.addEventListener("abort", () => document.body.dataset.stopped = "yes", { once: true });
+      return new Promise<Response>(resolve => {
+        window.addEventListener("release", () => resolve(Response.json({ sceneTitle: "Too late" })), { once: true });
+      });
+    };
+  });
+  await page.clock.install();
+  await startWinterQuest(page);
+  const skip = page.getByRole("button", { name: "Use built-in story" });
+  await expect(skip).toHaveCount(0);
+  await page.clock.fastForward(9_100);
+  await skip.click();
+  await expect(page.locator("body")).toHaveAttribute("data-stopped", "yes");
+  await expect(page.getByRole("heading", { name: "The Last Blue Ribbon" })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("release")));
+  await selectAction(page);
+  await solveGate(page);
+  await expect(page.getByRole("heading", { name: "An Answer from the Hill" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Too late" })).toHaveCount(0);
+});
+
+test("a missing server still offers a different chapter and choice response", async ({ page }) => {
+  const requests: string[] = [];
+  await page.route("**/api/game/*", route => {
+    requests.push(route.request().url());
+    return route.abort("internetdisconnected");
+  });
+  await startWinterQuest(page);
+  await expect(page.getByRole("heading", { name: "The Last Blue Ribbon" })).toBeVisible();
+  await selectAction(page, false, "C");
+  await solveGate(page);
+  await expect(page.locator(".quest-prose")).toContainText("The blue ribbon bends each time a chime swings.");
+  expect(requests).toHaveLength(1);
 });

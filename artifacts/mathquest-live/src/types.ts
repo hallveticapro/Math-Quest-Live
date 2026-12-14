@@ -1,3 +1,4 @@
+import type { StoryPlan } from "@workspace/quest-stories";
 import type { ColorSchemeId } from "./colorSchemes";
 
 export type Screen = 'title' | 'setup' | 'game' | 'ending';
@@ -53,6 +54,7 @@ export type GameState = {
   mathSolved: number;
   episodeId: string | null;
   bookStartedAt: number | null;
+  bookPlan: StoryPlan | undefined;
   storySummary: string;
   storyHistory: string;
   sceneTitle: string;
@@ -82,6 +84,7 @@ export const INITIAL_STATE: GameState = {
   mathSolved: 0,
   episodeId: null,
   bookStartedAt: null,
+  bookPlan: undefined,
   storySummary: "",
   storyHistory: "",
   sceneTitle: "",

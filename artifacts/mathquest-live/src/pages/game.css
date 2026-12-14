@@ -134,12 +134,14 @@
 .load-page {width:min(100%,33rem);padding:2rem;text-align:center;}
 .load-page img {width:clamp(8rem,23vh,13rem);margin:0 auto 1rem;border-radius:1rem;}
 .load-page p {font-weight:650;font-size:1.13rem;margin-top:1rem;min-height:3.3rem;text-wrap:balance;}
+.continue-local {display:grid;justify-items:center;gap:.65rem;margin-top:1.35rem;font-weight:700;text-wrap:balance;}
+.continue-local .quiet-action {padding:.7rem 1.25rem;}
 .loading-bar {height:6px;width:60%;margin:1.55rem auto .4rem;border-radius:1rem;background:var(--mq-border);overflow:hidden;}
 .loading-bar::before {content:"";display:block;width:42%;height:100%;border-radius:1rem;background:var(--mq-heading);animation:turn-pages 1.45s ease-in-out alternate infinite;}
 @keyframes turn-pages {to {transform:translateX(140%);}}
 .ending-page {margin-block:auto;width:min(100%,56rem);}
 .ending-header {display:flex;gap:1.6rem;align-items:center;margin-bottom:1.55rem;}
-.ending-header img {width:clamp(7.5rem,14vw,10rem);flex:none;filter:drop-shadow(0 .6rem .8rem #06081961);animation:earn-badge .65s cubic-bezier(.21,.91,.45,1.35);}
+.reward-emblem {width:clamp(7.5rem,14vw,10rem);height:auto;flex:none;color:var(--mq-heading);filter:drop-shadow(0 .6rem .8rem #06081961);animation:earn-badge .65s cubic-bezier(.21,.91,.45,1.35);}
 @keyframes earn-badge {from {opacity:0; transform:scale(.76) rotate(-14deg);}to{opacity:1;transform:none;}}
 .ending-header h1 {margin:.5rem 0;}
 .ending-reward {font-size:1.22rem;font-weight:800;color:var(--mq-heading);}
@@ -170,7 +172,7 @@
   .game-stage {padding-bottom:0;}
   .story-page,.challenge-page,.ending-page {--page-pad:1.35rem;}
   .ending-header {gap:1rem;margin-bottom:1.2rem;}
-  .ending-header img {width:6.5rem;}
+  .reward-emblem {width:6.5rem;}
   .ending-reward {font-size:1.07rem;}
   .answer-grid:has(.long-answer) {grid-template-columns:1fr;}
   .math-option {padding:.8rem .65rem;gap:.5rem;}
@@ -226,6 +228,8 @@
 }
 @media(max-width:375px) {
   .progress-label {font-size:.78rem;}
+  .load-page {padding:1.2rem;}
+  .load-page h1 {font-size:1.8rem;}
   .answer-grid {grid-template-columns:1fr;}
   .math-option {min-height:3.65rem;}
   .game-hud .hero-portrait {display:none;}
@@ -235,7 +239,7 @@
   .game-screen,.ending-screen {gap:1rem;padding-block:1.1rem 1.3rem;}
   .ending-page {--page-pad:1.68rem;width:min(100%,62rem);}
   .ending-header {margin-bottom:1rem;}
-  .ending-header img {width:7.5rem;}
+  .reward-emblem {width:7.5rem;}
   .ending-page .quest-prose {font-size:1.14rem;line-height:1.47;}
   .ending-page .summary-line {margin-top:1rem;padding-top:.8rem;}
   .ending-actions {margin-top:.95rem;}
@@ -247,4 +251,4 @@
 }
 .quest-prose p+p {margin-top:.65em;}
 
-.book-notice {color:var(--mq-secondary);font-weight:800;margin-block:0 .75rem;}
+.book-notice {color:var(--mq-secondary);font-weight:800;font-size:.94rem;margin-bottom:.35rem;}
