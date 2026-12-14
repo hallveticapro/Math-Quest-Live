@@ -111,3 +111,37 @@ test("narration lowers effects and restores the latest level when reading stops"
   await page.getByRole("button", { name: "Stop Reading" }).click();
   await expect.poll(level).toBeCloseTo(0.6, 2);
 });
+
+test("a slow audio unlock drops stale cues and allows the next click", async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    let events = 0;
+    let ready = false;
+    let resume: () => void;
+    const started = new Promise<void>(resolve => { resume = resolve; });
+    Object.defineProperty(window, "releaseOutput", { value: () => { ready = true; resume(); } });
+    Object.defineProperty(window, "queuedCues", { get: () => events });
+    Object.defineProperty(AudioContext.prototype, "state", { get: () => ready ? "running" : "suspended" });
+    AudioContext.prototype.resume = () => started;
+    for (const node of [OscillatorNode, AudioBufferSourceNode]) {
+      const start = node.prototype.start;
+      node.prototype.start = new Proxy(start, {
+        apply(play, voice, params) {
+          events++;
+          return Reflect.apply(play, voice, params);
+        },
+      });
+    }
+  });
+  await page.goto("/");
+  await page.getByTestId("button-quick-start").click();
+  await page.getByTestId("button-randomize-hero-begin").click();
+  await page.getByTestId("button-choice-A").waitFor();
+  const count = () => page.evaluate(() => Reflect.get(window, "queuedCues"));
+  expect(await count()).toBe(0);
+  await page.clock.fastForward(1000);
+  await page.evaluate(() => Reflect.get(window, "releaseOutput")());
+  expect(await count()).toBe(0);
+  await page.getByTestId("button-quest-settings").click();
+  expect(await count()).toBeGreaterThan(0);
+});

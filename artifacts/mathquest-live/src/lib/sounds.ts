@@ -1,6 +1,7 @@
 import { backgroundMusicManager } from "./musicManager";
 
 export const DEFAULT_EFFECTS_VOLUME = 0.65;
+const MAX_UNLOCK_DELAY_MS = 200;
 
 type Instrument = {
   context: AudioContext;
@@ -12,6 +13,7 @@ let instrument: Instrument | undefined;
 let enabled = true;
 let volume = DEFAULT_EFFECTS_VOLUME;
 let lastClick = -Infinity;
+let latestCue = 0;
 let readingAloud = false;
 
 function effectsLevel() {
@@ -30,10 +32,12 @@ function setLevel() {
   const { context, master } = instrument;
   const now = context.currentTime;
   master.gain.cancelScheduledValues(now);
-  master.gain.setTargetAtTime(effectsLevel(), now, 0.008);
+  if (context.state === "running" && now > 0) master.gain.setTargetAtTime(effectsLevel(), now, 0.008);
+  else master.gain.value = effectsLevel();
 }
 
 export function setSoundEffectsEnabled(value: boolean) {
+  if (!value) latestCue++;
   enabled = value;
   setLevel();
 }
@@ -59,13 +63,19 @@ function createInstrument(): Instrument {
   return { context, master, paper };
 }
 
-function play(perform: (instrument: Instrument, start: number) => void, duckMs = 0) {
+async function play(perform: (instrument: Instrument, start: number) => void, duckMs = 0) {
   if (!enabled || volume === 0 || typeof AudioContext === "undefined") return;
   try {
     if (!instrument || instrument.context.state === "closed") instrument = createInstrument();
-    const { context } = instrument;
-    if (context.state === "suspended") void context.resume().catch(() => undefined);
-    perform(instrument, context.currentTime + 0.004);
+    const voice = instrument;
+    const { context } = voice;
+    const cue = ++latestCue;
+    if (context.state === "suspended") {
+      const requested = performance.now();
+      await context.resume();
+      if (cue !== latestCue || performance.now() - requested > MAX_UNLOCK_DELAY_MS || volume === 0) return;
+    }
+    perform(voice, context.currentTime + 0.004);
     if (duckMs) backgroundMusicManager.duckForFeedback(duckMs);
   } catch {
     return;
@@ -165,8 +175,8 @@ function stationBells(voice: Instrument, at: number) {
 }
 
 export function playFanfare(world?: string) {
-  if (world === "Winter Lights") return play(winterChimes, 1500);
-  if (world === "Christmas Express") return play(stationBells, 1400);
+  if (world === "Winter Lights") return void play(winterChimes, 1500);
+  if (world === "Christmas Express") return void play(stationBells, 1400);
   play((voice, at) => {
     for (const [delay, pitch] of [[0, 392], [0.125, 493.88], [0.25, 587.33], [0.45, 880], [0.61, 739.99], [0.8, 783.99]]) {
       pluck(voice, at + delay, pitch, delay < 0.8 ? 0.62 : 1.35, 0.17);
