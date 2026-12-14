@@ -109,7 +109,9 @@ export function MathInlineText({ text }: MathInlineTextProps) {
   }
 
   return (
-    <span className="math-answer-rich" aria-label={text}>
+    <span className="math-answer-rich">
+      <span className="sr-only">{text.replaceAll("□", "blank")}</span>
+      <span aria-hidden="true">
       {parts.map((part, index) => {
         if (FRACTION_TOKEN_EXACT_PATTERN.test(part)) {
           return <InlineFraction key={`${part}-${index}`} token={part} />;
@@ -125,16 +127,9 @@ export function MathInlineText({ text }: MathInlineTextProps) {
           );
         }
 
-        return (
-          <span
-            className="math-answer-token"
-            aria-hidden="true"
-            key={`${part}-${index}`}
-          >
-            {part}
-          </span>
-        );
+        return part;
       })}
+      </span>
     </span>
   );
 }
@@ -153,16 +148,16 @@ export function MathRichDisplay({ items }: MathRichDisplayProps) {
   if (!visibleItems.length) return null;
 
   return (
-    <div className="math-rich-display" aria-label="Math visual support">
+    <div className="math-rich-display">
       {visibleItems.map((item, index) => {
         return (
           <div className="math-table-card" key={`${item.type}-${index}`}>
-            {item.caption && (
-              <div className="math-rich-label">
-                <MathInlineText text={item.caption} />
-              </div>
-            )}
             <table className="math-data-table">
+              {item.caption && (
+                <caption className="math-rich-label">
+                  <MathInlineText text={item.caption} />
+                </caption>
+              )}
               <thead>
                 <tr>
                   {item.headers.map((header) => (

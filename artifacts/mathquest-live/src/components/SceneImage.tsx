@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { SceneImage as SceneImageType } from "../types";
+import type { SceneImage as Illustration } from "../types";
+import { worldArt } from "./QuestArt";
 
 declare global {
   interface Window {
@@ -8,83 +9,64 @@ declare global {
   }
 }
 
-interface SceneImageProps {
-  image: SceneImageType | null;
-}
+type SceneImageProps = {
+  image: Illustration | null;
+  genre?: string;
+};
 
-const DEFAULT_MAX_POLL_ATTEMPTS = 10;
-const DEFAULT_POLL_INTERVAL_MS = 2000;
-
-export function SceneImage({ image }: SceneImageProps) {
-  const [resolvedImage, setResolvedImage] = useState<SceneImageType | null>(image);
+export function SceneImage({ image, genre }: SceneImageProps) {
+  const [resolved, setResolved] = useState(image);
 
   useEffect(() => {
-    setResolvedImage(image);
-    if (!image || image.status !== "pending") return;
+    setResolved(image);
+    if (image?.status !== "pending") return;
 
-    let cancelled = false;
+    const controller = new AbortController();
+    const limit = window.__MATHQUEST_IMAGE_MAX_POLL_ATTEMPTS__ ?? 10;
+    const interval = window.__MATHQUEST_IMAGE_POLL_INTERVAL_MS__ ?? 2000;
+    let timer: number;
     let attempts = 0;
-    const maxPollAttempts = window.__MATHQUEST_IMAGE_MAX_POLL_ATTEMPTS__ ?? DEFAULT_MAX_POLL_ATTEMPTS;
-    const pollIntervalMs = window.__MATHQUEST_IMAGE_POLL_INTERVAL_MS__ ?? DEFAULT_POLL_INTERVAL_MS;
+    const deadline = window.setTimeout(() => {
+      controller.abort();
+      window.clearTimeout(timer);
+      setResolved(null);
+    }, limit * interval + 5000);
 
-    const failPendingImage = () => {
-      if (!cancelled) {
-        setResolvedImage({
-          enabled: true,
-          status: "failed",
-          error: "image_generation_failed",
-        });
-      }
-    };
-
-    const timer = window.setInterval(async () => {
-      attempts += 1;
+    const poll = async () => {
+      let result: Illustration | null = null;
       try {
-        const response = await fetch(image.statusUrl);
-        if (!response.ok) throw new Error("Image status unavailable");
-        const nextImage = (await response.json()) as SceneImageType;
-        if (!cancelled && nextImage.status !== "pending") {
-          setResolvedImage(nextImage);
-          window.clearInterval(timer);
-        }
+        const response = await fetch(image.statusUrl, { signal: controller.signal });
+        if (response.ok) result = await response.json();
       } catch {
-        failPendingImage();
-        window.clearInterval(timer);
+        if (controller.signal.aborted) return;
       }
-
-      if (attempts >= maxPollAttempts) {
-        failPendingImage();
-        window.clearInterval(timer);
+      if (controller.signal.aborted) return;
+      attempts += 1;
+      if (result?.status === "pending" && attempts < limit) {
+        timer = window.setTimeout(poll, interval);
+        return;
       }
-    }, pollIntervalMs);
-
+      window.clearTimeout(deadline);
+      setResolved(result?.status === "ready" ? result : null);
+    };
+    timer = window.setTimeout(poll, interval);
     return () => {
-      cancelled = true;
-      window.clearInterval(timer);
+      controller.abort();
+      window.clearTimeout(timer);
+      window.clearTimeout(deadline);
     };
   }, [image]);
 
-  if (!resolvedImage || resolvedImage.status === "failed") return null;
-
-  if (resolvedImage.status === "pending") {
-    return (
-      <div
-        className="border-2 border-dashed border-[var(--mq-border)] bg-[var(--mq-background)] p-4 text-center text-sm font-bold uppercase tracking-wider text-[var(--mq-text-muted)]"
-        role="status"
-      >
-        Illustration still loading...
-      </div>
-    );
-  }
-
+  const ready = resolved?.status === "ready" ? resolved : null;
+  if (!ready && !genre) return null;
   return (
-    <figure className="overflow-hidden border-2 border-[var(--mq-border)] bg-[var(--mq-background)] shadow-[0_12px_30px_rgba(0,0,0,0.45)]">
-      <img
-        src={resolvedImage.url}
-        alt={resolvedImage.alt}
-        className="block w-full max-h-[48vh] object-cover"
-        loading="lazy"
-      />
+    <figure className="scene-image">
+      {ready ? (
+        <img src={ready.url} alt={ready.alt} onError={() => setResolved(null)} />
+      ) : (
+        <img src={worldArt(genre!)} alt="" />
+      )}
+      {resolved?.status === "pending" && <span className="image-note" role="status">Illustration still loading...</span>}
     </figure>
   );
 }

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { selectAction, solveGate } from "./mathSession";
 
 declare global {
   interface Window {
@@ -57,26 +58,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function answerMathGateUntilVisible(page: Page, expectedText: string) {
-  const target = page.getByText(expectedText);
-  for (let attempt = 0; attempt < 16; attempt += 1) {
-    if (await target.isVisible().catch(() => false)) break;
-    const answers = page.locator('[data-testid^="button-math-answer-"]');
-    const count = await answers.count();
-    if (count === 0) {
-      await page.waitForTimeout(250);
-      continue;
-    }
-    await answers
-      .nth(Math.min(attempt % count, count - 1))
-      .click({ force: true, timeout: 1_000 })
-      .catch(() => undefined);
-    await page.waitForTimeout(300);
-  }
-
-  await expect(target).toBeVisible();
-}
-
 async function continueSetupQuestion(page: Page) {
   await expect(page.getByTestId("button-setup-next")).toBeVisible();
   await page.getByTestId("button-setup-next").click();
@@ -96,13 +77,14 @@ test("quick start reaches a story, opens settings during math, and advances afte
   await expect(page.getByTestId("button-quest-settings")).toHaveCount(0);
 
   await page.getByTestId("button-quick-start").click();
+  await page.getByTestId("button-quick-start-easy").click();
   await expect(page.getByTestId("button-randomize-hero-begin")).toBeVisible();
   await page.getByTestId("button-randomize-hero-begin").click();
 
   await expect(page.getByText("The First Page Opens")).toBeVisible();
   await expect(page.getByTestId("button-quest-settings")).toBeVisible();
 
-  await page.getByTestId("button-choice-A").click();
+  await selectAction(page);
   await expect(page.getByText("Math Challenge", { exact: true })).toBeVisible();
 
   await page.getByTestId("button-quest-settings").click();
@@ -113,7 +95,8 @@ test("quick start reaches a story, opens settings during math, and advances afte
   await page.keyboard.press("Escape");
   await expect(page.getByText("Math Challenge", { exact: true })).toBeVisible();
 
-  await answerMathGateUntilVisible(page, "The Second Page Turns");
+  await solveGate(page);
+  await expect(page.getByText("The Second Page Turns")).toBeVisible();
 });
 
 test("full Chronicler setup keeps setup settings audio-only and starts a story", async ({ page }) => {
@@ -224,22 +207,30 @@ test("ending flow appears after mocked math gates", async ({ page }) => {
 
   await page.goto("/");
   await page.getByTestId("button-quick-start").click();
+  await page.getByTestId("button-quick-start-easy").click();
   await page.getByTestId("button-quick-start-length-quick").click();
   await page.getByTestId("button-randomize-hero-begin").click();
 
   await expect(page.getByText("The First Page Opens")).toBeVisible();
 
   for (let chapter = 2; chapter <= 8; chapter += 1) {
-    await page.getByTestId("button-choice-A").click();
+    await selectAction(page);
     await expect(page.getByText("Math Challenge", { exact: true })).toBeVisible();
-    await answerMathGateUntilVisible(page, `Smoke Chapter ${chapter}`);
+    await solveGate(page);
+    await expect(page.getByText(`Smoke Chapter ${chapter}`)).toBeVisible();
   }
 
-  await page.getByTestId("button-choice-A").click();
+  await selectAction(page);
   await expect(page.getByText("Math Challenge", { exact: true })).toBeVisible();
-  await answerMathGateUntilVisible(page, "The Smoke Quest Succeeds");
+  await solveGate(page);
+  await expect(page.getByText("The Smoke Quest Succeeds")).toBeVisible();
   await expect(page.getByText("Smoke-Test Star")).toBeVisible();
-  await expect(page.getByTestId("button-play-again")).toBeVisible();
+  await expect(page.getByText("8 / 8 challenges solved")).toBeVisible();
+  await page.getByText(/Skills Practiced/).click();
+  await expect(page.getByRole("listitem").first()).toBeVisible();
+  await page.getByTestId("button-play-again").click();
+  await expect(page.getByText("The First Page Opens")).toBeVisible();
+  await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
 });
 
 test("read aloud can start and stop with browser speech mocked", async ({ page }) => {
@@ -266,7 +257,7 @@ test("read aloud can start and stop with browser speech mocked", async ({ page }
       value: {
         getVoices: () => [],
         speak: () => undefined,
-        cancel: () => undefined,
+        cancel: () => { document.documentElement.dataset.cancellations = String(Number(document.documentElement.dataset.cancellations ?? 0) + 1); },
       },
     });
   });
@@ -280,6 +271,9 @@ test("read aloud can start and stop with browser speech mocked", async ({ page }
   await expect(page.getByRole("button", { name: "Stop Reading" })).toBeVisible();
   await page.getByRole("button", { name: "Stop Reading" }).click();
   await expect(page.getByRole("button", { name: "Read Story" })).toBeVisible();
+  await page.getByRole("button", { name: "Read Story" }).click();
+  await page.getByTestId("button-choice-B").click();
+  await expect(page.locator("html")).toHaveAttribute("data-cancellations", "2");
 });
 
 test("pending scene images time out instead of loading forever", async ({ page }) => {
@@ -333,13 +327,17 @@ test("pending scene images time out instead of loading forever", async ({ page }
   });
 
   await page.goto("/");
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
   await page.getByTestId("button-quick-start").click();
-  await expect(page.getByTestId("button-randomize-hero-begin")).toBeVisible();
   await page.getByTestId("button-randomize-hero-begin").click();
-
   await expect(page.getByText("The Painted Page Waits")).toBeVisible();
   await expect(page.getByText("Illustration still loading...")).toBeVisible();
-  await expect(page.getByText("Illustration still loading...")).toHaveCount(0, {
-    timeout: 2_000,
-  });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = page.waitForResponse("**/api/images/status/imgjob_smoke_pending");
+    await page.clock.runFor(251);
+    await response;
+    await page.waitForLoadState("networkidle");
+  }
+  await expect(page.getByText("Illustration still loading...")).toHaveCount(0);
 });

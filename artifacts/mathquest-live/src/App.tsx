@@ -21,7 +21,6 @@ import {
   type MathProblem,
 } from "./mathEngine";
 import {
-  playCorrect,
   playWrong,
   playClick,
   playTransition,
@@ -361,7 +360,7 @@ function GameApp() {
     handleStart(session.hero, session.difficulty, session.adventureSeed, session.maxTurns, session.colorSchemeId);
   };
 
-  const handleChoiceSelect = (choiceId: string, choiceLabel: string) => {
+  const handleChoiceSelect = (_choiceId: string, choiceLabel: string) => {
     if (
       actionLockRef.current ||
       state.isLoading ||
@@ -565,7 +564,6 @@ function GameApp() {
 
     if (answer === prob.correctAnswer) {
       mathAnswerLockRef.current = true;
-      playCorrect();
       const newMathSolved = state.mathSolved + 1;
 
       setState((s) => ({

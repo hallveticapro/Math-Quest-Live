@@ -1,10 +1,13 @@
-import { useEffect } from "react";
-import type { ReactNode } from "react";
-import { GameState } from "../types";
+import { useEffect, useRef, type ReactNode } from "react";
+import { BookOpen, RefreshCw, UserRoundPlus } from "lucide-react";
+import type { GameState } from "../types";
 import { playFanfare } from "../lib/sounds";
 import { SceneImage } from "../components/SceneImage";
+import { ReadStory } from "../components/ReadStory";
 import { getQuestLengthByTurns } from "../questLengths";
 import { getDifficultyBand } from "../math/floridaBestMath";
+import { resetScrollForTransition } from "../lib/scroll";
+import "./game.css";
 
 interface EndingScreenProps {
   state: GameState;
@@ -14,123 +17,58 @@ interface EndingScreenProps {
 }
 
 export function EndingScreen({ state, onPlayAgain, onNewHero, topControls }: EndingScreenProps) {
-  const {
-    endingTitle,
-    endingText,
-    badge,
-    mathSolved,
-    hero,
-    illustration,
-    difficulty,
-    maxTurns,
-    practicedSkills,
-  } = state;
-  const questLength = getQuestLengthByTurns(maxTurns);
-  const challenge = getDifficultyBand(difficulty);
+  const { endingTitle, endingText, badge, mathSolved, hero, illustration,
+    difficulty, maxTurns, practicedSkills } = state;
+  const title = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      playFanfare();
-    }, 400);
-    return () => clearTimeout(timer);
+    title.current?.focus({preventScroll: true});
+    resetScrollForTransition();
+    const timer = window.setTimeout(playFanfare, 400);
+    return () => window.clearTimeout(timer);
   }, []);
 
   return (
-    <div className="min-h-[100dvh] w-full flex flex-col bg-[var(--mq-background)] p-4 md:p-8 animate-in fade-in duration-1000">
-      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
-      {topControls && (
-        <div className="mb-4 flex w-full items-center justify-end gap-3 px-1 pt-[env(safe-area-inset-top)]">
-          {topControls}
-        </div>
-      )}
-      <div className="flex flex-1 items-center justify-center">
-      <div className="w-full space-y-10 text-center">
-
-        <div className="space-y-6">
-          <div className="inline-flex flex-col items-center p-8 bg-[var(--mq-surface)] border-4 border-[var(--mq-border-strong)] shadow-[0_0_50px_color-mix(in_srgb,var(--mq-primary)_35%,transparent)] mx-auto relative overflow-hidden">
-            <div className="absolute inset-0 bg-[var(--mq-heading)] opacity-10 mix-blend-overlay"></div>
-            <span className="text-[var(--mq-heading)] font-sans uppercase tracking-widest text-sm mb-4 font-bold">Chronicle Reward Earned</span>
-            <div className="rs-title text-4xl md:text-5xl font-black">{badge}</div>
+    <main className="quest-shell ending-screen">
+      <header className="quest-toolbar">
+        <div className="quest-brand"><BookOpen aria-hidden="true" /> MathQuest</div>
+        <div className="quest-tools">{topControls}</div>
+      </header>
+      <article className="quest-panel ending-page page-arrive">
+        <div className="ending-header">
+          <img alt="" src="/images/reward.webp" />
+          <div>
+            <span className="chapter-label">Quest complete</span>
+            <h1 ref={title} tabIndex={-1}>{endingTitle}</h1>
+            <p className="ending-reward">{hero.name} earned the {badge}!</p>
           </div>
-
-          <h1 className="rs-title text-5xl md:text-7xl font-bold pt-4">
-            {endingTitle}
-          </h1>
-          <p className="text-[var(--mq-text-muted)] story-text text-lg">
-            A heroic tale concluded for {hero.name}.
-          </p>
         </div>
-
-        <div className="rs-panel p-8 md:p-10 text-left space-y-8">
+        <div className="ending-story">
           <SceneImage image={illustration} />
-
-          <p className="story-text story-prose whitespace-pre-wrap">
-            {endingText}
-          </p>
-
-          <div className="border-t-2 border-b-2 border-[var(--mq-secondary)] py-6 flex flex-col md:flex-row items-center justify-between bg-[var(--mq-background)]/50 px-6">
-            <span className="text-xl font-bold text-[var(--mq-secondary)] uppercase tracking-widest mb-2 md:mb-0">Challenges Overcome</span>
-            <span className="text-5xl font-black font-sans text-[var(--mq-secondary)] drop-shadow-[0_0_10px_var(--mq-secondary)]">{mathSolved}</span>
-          </div>
-
-          <div className="rounded-sm border border-[var(--mq-border)] bg-[var(--mq-background)]/60 p-5 text-center">
-            <h2 className="text-sm font-bold uppercase tracking-[0.25em] text-[var(--mq-primary-hover)]">
-              Quest Summary
-            </h2>
-            <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-              <div>
-                <div className="font-bold uppercase tracking-wider text-[var(--mq-heading)]">Challenge</div>
-                <div className="text-[var(--mq-text)]">{challenge.displayName}</div>
-              </div>
-              <div>
-                <div className="font-bold uppercase tracking-wider text-[var(--mq-heading)]">Length</div>
-                <div className="text-[var(--mq-text)]">{questLength.label}</div>
-              </div>
-              <div>
-                <div className="font-bold uppercase tracking-wider text-[var(--mq-heading)]">Math</div>
-                <div className="text-[var(--mq-text)]">{mathSolved} / {maxTurns}</div>
-              </div>
-            </div>
-            {practicedSkills.length > 0 && (
-              <div className="mt-5">
-                <div className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--mq-text-muted)]">
-                  Skills Practiced
-                </div>
-                <div className="flex flex-wrap justify-center gap-2">
-                  {practicedSkills.map((skill) => (
-                    <span
-                      key={skill}
-                      className="rounded-sm border border-[var(--mq-border)] bg-[var(--mq-surface-strong)] px-3 py-1 text-sm text-[var(--mq-text)]"
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+          <p className="quest-prose">{endingText}</p>
         </div>
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-6 pt-6">
-          <button
-            className="mq-focus rs-button w-full sm:w-auto text-xl px-12 py-6"
-            onClick={onPlayAgain}
-            data-testid="button-play-again"
-          >
-            Quest Again
+        <section aria-label="Quest Summary">
+          <div className="summary-line">
+            <span>{mathSolved} / {maxTurns} challenges solved</span>
+            <span>{getQuestLengthByTurns(maxTurns).label} · {getDifficultyBand(difficulty).displayName}</span>
+            <ReadStory text={endingText} />
+          </div>
+          {practicedSkills.length > 0 && (
+            <details className="skill-details">
+              <summary className="mq-focus">Skills Practiced ({practicedSkills.length})</summary>
+              <ul className="skill-list">{practicedSkills.map(skill => <li key={skill}>{skill}</li>)}</ul>
+            </details>
+          )}
+        </section>
+        <div className="ending-actions">
+          <button className="mq-focus quest-action quest-action-gold" data-testid="button-play-again" onClick={onPlayAgain}>
+            <RefreshCw aria-hidden="true" />Quest Again
           </button>
-          <button
-            className="mq-focus rs-button w-full sm:w-auto text-xl px-12 py-6 !bg-[var(--mq-background)] !text-[var(--mq-text-muted)] !border-[var(--mq-border)]"
-            onClick={onNewHero}
-            data-testid="button-new-hero"
-          >
-            New Hero
+          <button className="mq-focus quest-action quest-action-blue" data-testid="button-new-hero" onClick={onNewHero}>
+            <UserRoundPlus aria-hidden="true" />New Hero
           </button>
         </div>
-
-      </div>
-      </div>
-      </div>
-    </div>
+      </article>
+    </main>
   );
 }

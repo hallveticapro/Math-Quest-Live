@@ -1,0 +1,125 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Square, Volume2 } from "lucide-react";
+import { backgroundMusicManager } from "../lib/musicManager";
+import { playClick } from "../lib/sounds";
+
+const PREFERRED_READ_ALOUD_VOICE_TERMS = [
+  "aria",
+  "jenny",
+  "samantha",
+  "alex",
+  "google us english",
+  "google uk english",
+  "microsoft",
+  "natural",
+  "enhanced",
+  "neural",
+  "premium",
+  "zira",
+  "david",
+  "mark",
+  "serena",
+  "daniel",
+  "karen",
+  "moira",
+  "tessa",
+];
+
+function selectReadAloudVoice() {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+    return null;
+  }
+
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return null;
+
+  const scoredVoices = voices
+    .map((voice) => {
+      const name = voice.name.toLowerCase();
+      const lang = voice.lang.toLowerCase();
+      let score = -1;
+
+      if (lang === "en-us") score = 70;
+      else if (lang === "en-gb" || lang === "en-au" || lang === "en-ca") {
+        score = 62;
+      } else if (lang.startsWith("en")) score = 55;
+      else if (name.includes("english")) score = 40;
+
+      if (score < 0) return { voice, score };
+      if (voice.localService) score += 4;
+      PREFERRED_READ_ALOUD_VOICE_TERMS.forEach((term, index) => {
+        if (name.includes(term)) score += 30 - index;
+      });
+      if (name.includes("compact")) score -= 12;
+
+      return { voice, score };
+    })
+    .filter(({ score }) => score >= 0)
+    .sort((a, b) => b.score - a.score);
+
+  return scoredVoices[0]?.voice ?? null;
+}
+
+export function ReadStory({ text }: { text: string }) {
+  const active = useRef<SpeechSynthesisUtterance | null>(null);
+  const [reading, setReading] = useState(false);
+  const [error, setError] = useState(false);
+
+  const stop = useCallback(() => {
+    if (!active.current) return;
+    active.current = null;
+    backgroundMusicManager.setSpeechMuted(false);
+    window.speechSynthesis.cancel();
+  }, []);
+
+  useEffect(() => {
+    setReading(false);
+    setError(false);
+    return stop;
+  }, [text, stop]);
+
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance || !text.trim()) return null;
+
+  function toggle() {
+    playClick();
+    setError(false);
+    if (active.current) {
+      stop();
+      setReading(false);
+      return;
+    }
+
+    try {
+      const utterance = new SpeechSynthesisUtterance(text.trim());
+      utterance.lang = "en-US";
+      utterance.voice = selectReadAloudVoice();
+      utterance.rate = 0.95;
+      const finish = (failed: boolean) => {
+        if (active.current !== utterance) return;
+        active.current = null;
+        backgroundMusicManager.setSpeechMuted(false);
+        setReading(false);
+        setError(failed);
+      };
+      utterance.onend = () => finish(false);
+      utterance.onerror = () => finish(true);
+      active.current = utterance;
+      setReading(true);
+      backgroundMusicManager.setSpeechMuted(true);
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      active.current = null;
+      backgroundMusicManager.setSpeechMuted(false);
+      setReading(false);
+      setError(true);
+    }
+  }
+
+  return <>
+    <button className="mq-focus quiet-action read-story" onClick={toggle} aria-pressed={reading}>
+      {reading ? <Square aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+      {reading ? "Stop Reading" : "Read Story"}
+    </button>
+    {error && <span role="status" className="reading-error">Your browser couldn’t read this page aloud.</span>}
+  </>;
+}
