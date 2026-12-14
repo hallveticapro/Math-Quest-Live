@@ -6,9 +6,17 @@ WORKDIR /app
 
 RUN corepack enable
 
-COPY . .
-
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY artifacts/api-server/package.json artifacts/api-server/
+COPY artifacts/mathquest-live/package.json artifacts/mathquest-live/
+COPY lib/api-spec/package.json lib/api-spec/
+COPY lib/api-client-react/package.json lib/api-client-react/
+COPY lib/api-zod/package.json lib/api-zod/
+COPY lib/quest-stories/package.json lib/quest-stories/
+COPY scripts/package.json scripts/
 RUN pnpm install --frozen-lockfile
+
+COPY . .
 RUN pnpm run build
 
 FROM node:24-slim AS runtime
@@ -22,6 +30,7 @@ ENV STATIC_DIR=/app/public
 COPY --from=build /app/artifacts/api-server/dist ./dist
 COPY --from=build /app/artifacts/mathquest-live/dist/public ./public
 
+USER node
 EXPOSE 3000
 
 CMD ["node", "--enable-source-maps", "dist/index.mjs"]
