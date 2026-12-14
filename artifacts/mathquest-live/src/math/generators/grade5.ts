@@ -467,9 +467,8 @@ function g5ExpressionTranslation(): ProblemCore {
     correctAnswer: answer,
     wrongAnswers: [
       `${a} + ${b} × ${c}`,
-      `${a} × ${b} + ${c}`,
-      `(${a} × ${b}) + ${c}`,
-      `${a} + (${b} × ${c})`,
+      `(${a} + ${c}) × ${b}`,
+      `${a} × ${b} × ${c}`,
     ],
     hint: "Words like 'then' can tell you what should happen after the first operation.",
     secondHint: "Parentheses show that the addition must happen before the multiplication.",

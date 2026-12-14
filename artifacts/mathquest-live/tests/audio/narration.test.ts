@@ -23,3 +23,30 @@ test("narration includes table facts and all options in display order, without r
   });
   assert.equal(text, "Use the table. How many more gems? Backpack. Gems, 13. Feathers, 6. Choice A, 6. Choice B, 19. Choice C, 7. Choice D, 1 half.");
 });
+
+test("grouped expressions, implicit multiplication and temperatures have distinct spoken forms", () => {
+  assert.equal(speakMath("Evaluate (8 + 4) × 12."), "Evaluate open parenthesis 8 plus 4 close parenthesis times 12.");
+  assert.equal(speakMath("The rule is 5n + 9."), "The rule is 5 times n plus 9.");
+  assert.equal(speakMath("62°F"), "62 degrees Fahrenheit");
+  assert.equal(speakMath("A point at (4, 9)."), "A point at (4, 9).");
+});
+
+test("read-aloud identifies the missing output and explicitly links each input to its row", () => {
+  for (const label of ["Input", "Input n"]) {
+    const text = mathNarration({
+      prompt: "Use the rule 3n + 4.",
+      richDisplay: [{ type: "table", headers: [label, "Output"], rows: [[1, 7], [2, "?"], [3, 13]] }],
+      choices: ["8", "9", "10", "11"],
+    });
+    assert.ok(text.includes("Input 1, output 7. Input 2, output blank. Input 3, output 13."), text);
+  }
+});
+
+test("customary tables read both sides of a conversion as one fact", () => {
+  const text = mathNarration({
+    prompt: "How many quarts are in 2 gallons?",
+    richDisplay: [{ type: "table", headers: ["Unit", "Equivalent measure"], rows: [["1 gallon", "4 quarts"]] }],
+    choices: ["2 quarts", "4 quarts", "6 quarts", "8 quarts"],
+  });
+  assert.ok(text.includes("1 gallon equals 4 quarts."), text);
+});

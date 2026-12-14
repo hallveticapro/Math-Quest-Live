@@ -495,3 +495,31 @@ test("fractional measures use the right form of each unit", () => {
     });
   }
 });
+
+test("all Grade 5 translation choices evaluate to different numbers", () => {
+  function evaluate(choice: string) {
+    const match = choice.match(/^\(?(\d+) ([+×]) \(?(\d+)\)? ([+×]) (\d+)\)?$/);
+    assert.ok(match, choice);
+    const [, first, left, middle, right, last] = match;
+    const calculate = (x: number, operation: string, y: number) =>
+      operation === "+" ? x + y : x * y;
+    if (choice.endsWith(")") || (!choice.startsWith("(") && right === "×")) {
+      return calculate(+first, left, calculate(+middle, right, +last));
+    }
+    return calculate(calculate(+first, left, +middle), right, +last);
+  }
+
+  for (let a = 4; a <= 12; a++) {
+    for (let b = 3; b <= 9; b++) {
+      for (let c = 10; c <= 35; c++) {
+        const { correctAnswer, wrongAnswers } = withRandom(
+          [chooseInteger(a, 4, 12), chooseInteger(b, 3, 9), chooseInteger(c, 10, 35)],
+          GRADE5_GENERATORS.g5ExpressionTranslation,
+        );
+        assert.equal(evaluate(correctAnswer), (a + b) * c);
+        const choices = uniqueChoices(correctAnswer, wrongAnswers);
+        assert.equal(new Set(choices.map(evaluate)).size, 4, choices.join(" | "));
+      }
+    }
+  }
+});
