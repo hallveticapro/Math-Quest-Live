@@ -77,6 +77,7 @@ export function SceneImage({ image, fallback }: SceneImageProps) {
   const generated = resolved?.status === "ready" ? resolved : null;
   const art = generated ?? fallback;
   if (!art || art.url === failedFallback) return null;
+  const focusY = generated ? undefined : fallback?.focusY;
   function handleImageError(url: string) {
     if (generated) setResolved(null);
     else setFailedFallback(url);
@@ -87,7 +88,9 @@ export function SceneImage({ image, fallback }: SceneImageProps) {
       <Dialog>
         <DialogTrigger asChild>
           <button className="enlarge-art" aria-label="View full illustration" aria-describedby={descriptionId} onClick={playClick}>
-            <img key={art.url} id={descriptionId} src={art.url} alt={art.alt} onError={() => handleImageError(art.url)} />
+            <img key={art.url} id={descriptionId} src={art.url} alt={art.alt}
+              style={focusY === undefined ? undefined : { objectPosition: `center ${focusY}%` }}
+              onError={() => handleImageError(art.url)} />
             <Maximize2 aria-hidden="true" />
           </button>
         </DialogTrigger>

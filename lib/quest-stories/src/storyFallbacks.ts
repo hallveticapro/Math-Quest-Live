@@ -138,7 +138,10 @@ type StoryContext = {
   world: WorldDetails;
 };
 
+export type ChapterArt = "cover" | "map" | "crossing" | "arrival";
+
 export type StoryBeat = {
+  art: ChapterArt;
   title: string;
   text: (context: StoryContext) => string;
   choices: (context: StoryContext) => [string, string, string];
@@ -147,6 +150,7 @@ export type StoryBeat = {
 
 const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
   {
+    art: "cover",
     title: "The Map Needs a Hero",
     text: ({ hero, setting, objective, helper, world: w }) => `${hero} arrives at ${setting}. "Let's ${objective}," says the ${helper}, opening ${w.tool}.\n\n${capitalize(w.marker)} marks a folded corner. What will ${hero} check first?`,
     choices: () => ["Lift the folded corner", "Ask the guide", "Inspect the marker"],
@@ -157,6 +161,7 @@ const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
     ],
   },
   {
+    art: "map",
     title: "A Mark in the Margin",
     text: ({ hero, world: w }) => `A drawing on the map points toward ${w.crossing}. One trail mark is partly covered. A narrow side path curls around it.\n\nHow should ${hero} check the way?`,
     choices: () => ["Copy the drawing", "Uncover the mark", "Explore the side path"],
@@ -167,6 +172,7 @@ const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
     ],
   },
   {
+    art: "map",
     title: "The Helpful Detour",
     text: ({ hero, helper, world: w }) => `At a rest stop, the ${helper} unrolls a springy route sketch. It shows a shortcut to ${w.crossing}, but its corners keep curling up.\n\nA pencil is just out of reach. How will ${hero} help?`,
     choices: () => ["Hold the sketch flat", "Pass the pencil", "Check the shortcut"],
@@ -177,6 +183,7 @@ const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
     ],
   },
   {
+    art: "map",
     title: "Something Does Not Match",
     text: ({ hero, world: w }) => `A dusty sign points both ways. Both arrows look like ${w.marker}, but one is upside down. A notch on the route sketch could settle the question.\n\nWhat should ${hero} compare?`,
     choices: () => ["Brush off the sign", "Turn the sketch", "Inspect the trail marks"],
@@ -188,6 +195,7 @@ const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
   },
   CROSSINGS,
   {
+    art: "crossing",
     title: "A Picture in a Pocket",
     text: ({ hero, world: w }) => `Across the way, ${hero} finds a tiny picture tucked in a pocket of the map. It shows a doorway, a trail marker, and a meeting spot near ${w.destination}.\n\nWhich detail is worth copying?`,
     choices: () => ["Sketch the doorway", "Trace the trail marker", "Circle the meeting spot"],
@@ -198,6 +206,7 @@ const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
     ],
   },
   {
+    art: "crossing",
     title: "The Route Turns Around",
     text: ({ hero }) => `The route sketch tumbles out of its pocket. ${hero} catches it upside down. A new trail appears along the edge!\n\nA ribbon, a stone, and a fresh sheet could help. What should ${hero} use?`,
     choices: () => ["Anchor it with the stone", "Fasten the ribbon", "Copy the route"],
@@ -208,6 +217,7 @@ const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
     ],
   },
   {
+    art: "crossing",
     title: "A Friend Has the Other Half",
     text: ({ hero, helper, world: w }) => `The ${helper} brings another route sketch. It overlaps ${hero}'s map and reaches all the way to ${w.destination}.\n\nA flag marks a meeting spot. One corner is folded. Where do the two drawings join?`,
     choices: () => ["Line up the edges", "Lift the folded corner", "Ask about the flag"],
@@ -218,6 +228,7 @@ const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
     ],
   },
   {
+    art: "map",
     title: "The Unexpected Loop",
     text: ({ hero, world: w }) => `The trail circles back to a familiar sign. ${hero} laughs. "We've been here!" A dotted arrow on the sketch leads toward ${w.destination} instead.\n\nA flap covers its end. How should ${hero} check it?`,
     choices: () => ["Trace the dotted arrow", "Lift the flap", "Compare the arrow with the sign"],
@@ -228,6 +239,7 @@ const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
     ],
   },
   {
+    art: "map",
     title: "The Clever Connection",
     text: ({ hero, helper, world: w }) => `A dotted arrow on the route sketch matches ${w.marker}. ${hero} places them side by side. The ${helper} remembers a landmark beyond the arrow.\n\nHow can they add that missing stretch?`,
     choices: () => ["Compare the map and sketch", "Trace the marker", "Ask about the landmark"],
@@ -238,6 +250,7 @@ const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
     ],
   },
   {
+    art: "map",
     title: "Every Helper Has a Part",
     text: ({ hero, helper, world: w }) => `The route to ${w.destination} is clear. Now the sketches, ribbon, and marker need carrying. The ${helper} holds out a bag.\n\nWhich job will ${hero} take?`,
     choices: () => ["Roll the sketches", "Tie the pages together", "Pack the marker"],
@@ -248,6 +261,7 @@ const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
     ],
   },
   {
+    art: "arrival",
     title: "The Last Bend",
     text: ({ hero, helper, world: w }) => `${capitalize(w.destination)} appears beyond the bend. ${hero} and the ${helper} hurry to a stand beside its entrance.\n\nThe stand has a map shelf, a ribbon clip, and a hollow for the marker. What goes first?`,
     choices: () => ["Place the map", "Clip the ribbon", "Check the marker's hollow"],
@@ -258,6 +272,7 @@ const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
     ],
   },
   {
+    art: "arrival",
     title: "The Pieces Belong Together",
     text: ({ hero, world: w }) => `At the entrance stand, ${hero} finds an outline matching ${w.marker}. A folded instruction page shows a line from the outline to ${w.destination}.\n\nHow should ${hero} read the page?`,
     choices: () => ["Unfold the page", "Turn it toward the entrance", "Compare it with the marker"],
@@ -268,6 +283,7 @@ const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
     ],
   },
   {
+    art: "arrival",
     title: "A Plan Worth Trying",
     text: ({ hero, objective, helper, world: w }) => `The instructions show how ${hero} can ${objective}. The ${helper} lays the route sketch beside ${w.marker}.\n\nThey have reached ${w.destination}. What should they double-check before beginning?`,
     choices: () => ["Check the route", "Compare the sketches", "Test the marker's fit"],
@@ -278,6 +294,7 @@ const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
     ],
   },
   {
+    art: "arrival",
     title: "The Final Detail",
     text: ({ hero, helper, world: w }) => `${hero} spots a notch in ${w.marker}. The entrance drawing has the same notch! The ${helper} steadies the map.\n\nOne careful turn will make them match. What will ${hero} do?`,
     choices: () => ["Turn the marker", "Help steady the map", "Check the drawing"],
@@ -288,6 +305,7 @@ const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
     ],
   },
   {
+    art: "arrival",
     title: "One Brave Step from Home",
     text: ({ hero, objective, helper, world: w }) => `${hero} reaches ${w.destination}. Here is the chance to ${objective}. A matching notch waits for the marker, and the ${helper} holds the final instruction page.\n\nHow will ${hero} start the last step?`,
     choices: () => ["Fit the marker", "Give the guide the signal", "Follow the final instruction"],
@@ -310,7 +328,7 @@ function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-export function classicChapterIndex(turn: number, maxTurns: number) {
+function classicChapterIndex(turn: number, maxTurns: number) {
   if (!Number.isInteger(turn) || !Number.isInteger(maxTurns) || maxTurns < 2 || turn < 1 || turn > maxTurns) {
     throw new RangeError("The chapter is outside this quest");
   }
@@ -320,6 +338,10 @@ export function classicChapterIndex(turn: number, maxTurns: number) {
 function beatAt(genre: ClassicQuestGenre, turn: number, maxTurns: number) {
   const beat = BEATS[classicChapterIndex(turn, maxTurns)];
   return "title" in beat ? beat : beat[genre];
+}
+
+export function classicChapterArt(genre: ClassicQuestGenre, turn: number, maxTurns: number) {
+  return beatAt(genre, turn, maxTurns).art;
 }
 
 function storyContext(plan: StoryPlan, heroName: string, genre: ClassicQuestGenre): StoryContext {

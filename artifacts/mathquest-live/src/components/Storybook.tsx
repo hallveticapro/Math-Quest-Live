@@ -18,7 +18,7 @@ export function Storybook({ state }: { state: GameState }) {
   const page = completedChapters[index] ?? {
     title: state.endingTitle, text: state.endingText, choice: "", illustration: state.illustration,
   };
-  const fallback = ending ? epilogueArt(adventureSeed) ?? sceneArt(adventureSeed, 1, maxTurns)
+  const fallback = ending ? epilogueArt(adventureSeed) ?? sceneArt(adventureSeed, maxTurns, maxTurns, true)
     : sceneArt(adventureSeed, index + 1, maxTurns);
   const spoken = [`${page.title}.`, page.text, page.choice && `You chose: ${page.choice}`].filter(Boolean).join("\n\n");
 

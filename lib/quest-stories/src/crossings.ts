@@ -5,6 +5,7 @@ type Path = [label: string, result: string];
 
 function encounter(title: string, story: (hero: string) => string, ...paths: [Path, Path, Path]): StoryBeat {
   return {
+    art: "crossing",
     title,
     text: ({ hero }) => story(hero),
     choices: () => [paths[0][0], paths[1][0], paths[2][0]],

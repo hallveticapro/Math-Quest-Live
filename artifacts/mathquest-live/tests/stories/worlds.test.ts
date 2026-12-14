@@ -98,3 +98,32 @@ test("bonus illustrations match the events in a full-length story", () => {
   assert.match(sceneArt("Christmas Express", 14, 16)!.alt, /duckling/);
   assert.equal(epilogueArt("Fantasy"), undefined);
 });
+
+test("classic stories illustrate the setting, map, encounter, destination and ending", () => {
+  const files = new Set<string>();
+  const descriptions = new Set<string>();
+  for (const genre of CLASSIC_QUEST_GENRES) {
+    for (const [maxTurns, crossing] of [[8, 3], [12, 4], [16, 5]]) {
+      const pages = Array.from({ length: maxTurns }, (_, i) => sceneArt(genre, i + 1, maxTurns)!);
+      const ending = sceneArt(genre, maxTurns, maxTurns, true);
+      assert.ok(ending, genre);
+      assert.equal(pages[0].url, worldArt(genre));
+      assert.equal(pages[1].url, worldArt(genre, "map"));
+      assert.equal(pages[crossing - 1].url, worldArt(genre, "crossing"));
+      assert.equal(pages.at(-1)?.url, worldArt(genre, "arrival"));
+      assert.equal(ending.url, worldArt(genre, "finale"));
+      for (const art of [...pages, ending]) {
+        assert.ok(art.alt.length >= 20 && art.alt.length <= 130);
+        if (!files.has(art.url)) checkArt(art.url);
+        files.add(art.url);
+        descriptions.add(art.alt);
+      }
+    }
+  }
+  assert.equal(files.size, CLASSIC_QUEST_GENRES.length * 5);
+  assert.equal(files.size, descriptions.size);
+  assert.match(sceneArt("Clockwork / Invention", 3, 8)!.alt, /mouse/);
+  assert.match(sceneArt("Clockwork City", 4, 12)!.alt, /bird/);
+  assert.equal(sceneArt("__proto__", 1, 8), undefined);
+  assert.equal(sceneArt("unknown", 8, 8, true), undefined);
+});

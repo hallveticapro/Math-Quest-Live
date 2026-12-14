@@ -40,6 +40,10 @@ export const QUEST_GENRES = [
 
 export type SeasonalGenre = (typeof SEASONAL_QUEST_GENRES)[number];
 
+export function isClassicGenre(genre: string): genre is ClassicQuestGenre {
+  return CLASSIC_QUEST_GENRES.some((option) => option === genre);
+}
+
 export function isSeasonalGenre(genre: string): genre is SeasonalGenre {
   return SEASONAL_QUEST_GENRES.some((option) => option === genre);
 }
