@@ -5,6 +5,7 @@ import {
   expectedFraction,
   fraction,
   fractionDisplay,
+  fractionMeasure,
   money,
   numberDistractors,
   parseFraction,
@@ -28,16 +29,15 @@ function g5ExtremeFractionCombo(): ProblemCore {
     parsed.numerator + add * parsed.denominator,
     parsed.denominator,
   );
-  const answerWithUnit = `${answer} crystals`;
   return {
     prompt: `A hero collects ${n1}/${d1} of a crystal, then ${n2}/${d2} of a crystal, then ${add} whole crystal${add === 1 ? "" : "s"}. How much crystal do they have?`,
-    correctAnswer: answerWithUnit,
+    correctAnswer: fractionMeasure(answer, "crystal"),
     wrongAnswers: [
       partial,
       fraction(parsed.numerator + add, parsed.denominator),
       fraction(parsed.numerator, parsed.denominator + add),
       expectedFraction(add, parsed.denominator),
-    ].map((value) => `${value} crystals`),
+    ].map((value) => fractionMeasure(value, "crystal")),
     hint: "Break this into steps: add the fractions first, then add the whole crystals.",
     secondHint: "Use a common denominator for the fractions. After that, add the whole-number amount.",
     richDisplay: [
@@ -190,7 +190,8 @@ function g5ExtremeExpressions(): ProblemCore {
 
 function g5ExtremeFractionUnlikeMultiStep(): ProblemCore {
   const d1 = [3, 4, 5, 6][randInt(0, 3)];
-  const d2 = [5, 6, 8, 10][randInt(0, 3)];
+  const denominators = [5, 6, 8, 10].filter(d => d !== d1);
+  const d2 = denominators[randInt(0, denominators.length - 1)];
   const n1 = randInt(1, d1 - 1);
   const n2 = randInt(1, d2 - 1);
   const extraWhole = randInt(1, 2);
@@ -200,19 +201,18 @@ function g5ExtremeFractionUnlikeMultiStep(): ProblemCore {
     parsed.numerator + extraWhole * parsed.denominator,
     parsed.denominator,
   );
-  const answerWithUnit = `${answer} cups`;
 
   return {
-    prompt: `A recipe uses ${extraWhole} whole cup plus ${n1}/${d1} cup of moon flour and ${n2}/${d2} cup of star sugar. How many cups are used in all?`,
-    correctAnswer: answerWithUnit,
+    prompt: `A recipe uses ${unitAnswer(extraWhole, "cup")} of oats, ${n1}/${d1} cup of moon flour and ${n2}/${d2} cup of star sugar. How many cups are used in all?`,
+    correctAnswer: fractionMeasure(answer, "cup"),
     wrongAnswers: [
       fraction(n1 + n2 + extraWhole, d1 + d2),
       fraction(n1 * d2 + n2 * d1, d1 * d2),
       fraction(parsed.numerator + extraWhole, parsed.denominator),
       fraction(parsed.numerator + extraWhole * parsed.denominator + 1, parsed.denominator),
-    ].map((value) => `${value} cups`),
+    ].map((value) => fractionMeasure(value, "cup")),
     hint: "Combine the unlike-denominator fractions first.",
-    secondHint: "Find a common denominator, add the fractions, then include the whole-number cup.",
+    secondHint: "Find a common denominator. Add the flour and sugar, then add the oats.",
     richDisplay: [
       fractionDisplay(n1, d1, "Moon flour"),
       fractionDisplay(n2, d2, "Star sugar"),

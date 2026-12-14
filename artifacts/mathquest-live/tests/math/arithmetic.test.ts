@@ -421,3 +421,77 @@ test("all three-score draws produce a valid fourth score and integer mean", () =
     }
   }
 });
+
+for (const [name, generator, firstCount, secondCount] of [
+  ["add", GRADE5_GENERATORS.g5FractionAddUnlike, 5, 5],
+  ["subtract", GRADE5_GENERATORS.g5FractionSubtractUnlike, 6, 6],
+  ["recipe", GRADE5_EXTREME_GENERATORS.g5ExtremeFractionUnlikeMultiStep, 4, 4],
+] as const) {
+  test(`unlike-denominator practice always uses different denominators and consistent quantities (${name})`, () => {
+    for (let a = 0; a < firstCount; a += 1) {
+      for (let b = 0; b < secondCount; b += 1) {
+        for (const n of [0, 0.999]) {
+          const problem = withRandom([
+            chooseInteger(a, 0, firstCount - 1), chooseInteger(b, 0, secondCount - 1),
+            n, 1 - n - 0.0001, n,
+          ], generator);
+          const parts = problem.richDisplay;
+          assert.ok(parts && parts[0].type === "fraction" && parts[1].type === "fraction");
+          const left = parts[0], right = parts[1];
+          assert.notEqual(left.denominator, right.denominator, problem.prompt);
+          const first = Number(left.numerator) / Number(left.denominator);
+          const second = Number(right.numerator) / Number(right.denominator);
+          const oats = name === "recipe" ? Number(problem.prompt.match(/(\d+) cups? of oats/)?.[1]) : 0;
+          if (name === "subtract") {
+            assert.doesNotMatch(problem.prompt, /of the lantern oil/);
+            assert.equal((problem.prompt.match(/cup of oil/g) ?? []).length, 2);
+          }
+          const expected = oats + first + (name === "subtract" ? -second : second);
+          assert.equal(observableValue(problem.correctAnswer).split("|")[1], expected.toFixed(9), problem.prompt);
+          assert.doesNotMatch(problem.prompt, /2 whole cup\b/);
+        }
+      }
+    }
+  });
+}
+
+test("fractional quotients divide continuous quantities and reconstruct the original amount", () => {
+  for (const divide of [GRADE4_GENERATORS.g4DivisionRemainders, GRADE5_GENERATORS.g5WholeNumberDivision]) {
+    for (const initial of [0, 0.5, 0.999]) {
+      for (const remainder of [0, 0.5, 0.999]) {
+        const problem = withRandom([initial, initial, remainder], divide);
+        assert.doesNotMatch(problem.prompt, /lanterns|crates|boxes/);
+        const division = problem.prompt.replaceAll(",", "").match(/(\d+) ÷ (\d+)/);
+        const answer = problem.correctAnswer.match(/^(\d+) (\d+)\/(\d+)$/);
+        assert.ok(division && answer, problem.prompt);
+        const [, dividend, divisor] = division.map(Number);
+        const [, quotient, rest, bottom] = answer.map(Number);
+        assert.equal(bottom, divisor);
+        assert.ok(rest > 0 && rest < divisor);
+        assert.equal(quotient * divisor + rest, dividend);
+      }
+    }
+  }
+});
+
+test("fractional measures use the right form of each unit", () => {
+  for (const [generate, unit] of [
+    [GRADE4_GENERATORS.g4FractionTimesWhole, "yard"],
+    [GRADE5_GENERATORS.g5FractionTimesWhole, "cup"],
+    [GRADE5_EXTREME_GENERATORS.g5ExtremeFractionUnlikeMultiStep, "cup"],
+    [GRADE5_EXTREME_GENERATORS.g5ExtremeFractionCombo, "crystal"],
+  ] as const) {
+    withRandom([], () => {
+      for (let i = 0; i < 512; i += 1) {
+        const problem = generate();
+        const values = uniqueChoices(problem.correctAnswer, problem.wrongAnswers).map(choice => {
+          const amount = Number(observableValue(choice).split("|")[1]);
+          assert.ok(Number.isFinite(amount), choice);
+          assert.equal(choice.split(" ").at(-1), amount > 1 ? unit + "s" : unit, choice);
+          return amount;
+        });
+        assert.equal(new Set(values).size, 4, problem.prompt);
+      }
+    });
+  }
+});

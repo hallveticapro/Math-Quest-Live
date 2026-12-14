@@ -5,6 +5,7 @@ import {
   expectedFraction,
   fraction,
   fractionDisplay,
+  fractionMeasure,
   randInt,
   randIntExcept,
   shuffle,
@@ -211,7 +212,8 @@ function g5DecimalRounding(): ProblemCore {
 
 function g5FractionAddUnlike(): ProblemCore {
   const d1 = [3, 4, 5, 6, 8][randInt(0, 4)];
-  const d2 = [5, 6, 8, 10, 12][randInt(0, 4)];
+  const denominators = [5, 6, 8, 10, 12].filter(d => d !== d1);
+  const d2 = denominators[randInt(0, denominators.length - 1)];
   const n1 = randInt(1, d1 - 1);
   const n2 = randInt(1, d2 - 1);
   const answer = expectedFraction(n1 * d2 + n2 * d1, d1 * d2);
@@ -247,7 +249,7 @@ function g5FractionSubtractUnlike(): ProblemCore {
 
   const answer = expectedFraction(n1 * d2 - n2 * d1, d1 * d2);
   return {
-    prompt: `A lantern is filled ${n1}/${d1} full. The hero uses ${n2}/${d2} of the lantern oil. How much of the lantern remains filled?`,
+    prompt: `A lantern has ${n1}/${d1} cup of oil. It burns ${n2}/${d2} cup of oil on the walk. How many cups are left?`,
     correctAnswer: answer,
     wrongAnswers: [
       expectedFraction(Math.abs(n1 - n2), Math.max(d1, d2)),
@@ -270,16 +272,17 @@ function g5FractionTimesWhole(): ProblemCore {
   const denominator = randInt(3, 10);
   const numerator = randInt(1, denominator - 1);
   const answer = expectedFraction(whole * numerator, denominator);
-  const answerWithUnit = `${answer} cups`;
   return {
     prompt: `A recipe uses ${numerator}/${denominator} cup of spice for each batch. How much is needed for ${whole} batches?`,
-    correctAnswer: answerWithUnit,
+    correctAnswer: fractionMeasure(answer, "cup"),
     wrongAnswers: [
       expectedFraction(whole + numerator, denominator),
       expectedFraction(whole * denominator, numerator),
       `${whole}/${denominator}`,
       expectedFraction(whole * numerator + 1, denominator),
-    ].map((value) => `${value} cups`),
+      expectedFraction(whole * numerator - 1, denominator),
+      expectedFraction(whole * numerator + 2, denominator),
+    ].map((value) => fractionMeasure(value, "cup")),
     hint: "A fraction for each batch means repeated groups of that fraction. Multiply the whole number by the numerator.",
     secondHint: "Keep the denominator the same, and multiply the whole number by the top number.",
     richDisplay: [fractionDisplay(numerator, denominator, "Spice per batch")],
@@ -585,7 +588,7 @@ function g5WholeNumberDivision(): ProblemCore {
   const remainder = randInt(1, divisor - 1);
   const dividend = divisor * quotient + remainder;
   return {
-    prompt: `${dividend.toLocaleString()} lanterns are packed equally into ${divisor} crates. What is ${dividend.toLocaleString()} ÷ ${divisor} as a mixed number?`,
+    prompt: `A ${dividend.toLocaleString()}-meter trail has ${divisor} equal sections. How many meters long is each section? Write ${dividend.toLocaleString()} ÷ ${divisor} as a mixed number.`,
     correctAnswer: `${quotient} ${remainder}/${divisor}`,
     wrongAnswers: [
       `${quotient} ${divisor - remainder}/${divisor}`,

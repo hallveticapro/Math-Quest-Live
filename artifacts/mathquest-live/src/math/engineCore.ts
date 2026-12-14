@@ -358,6 +358,11 @@ export function parseFraction(value: string) {
   return { numerator: n, denominator: d };
 }
 
+export function fractionMeasure(value: string, unit: string) {
+  const { numerator, denominator } = parseFraction(value);
+  return `${value} ${unit}${numerator > denominator ? "s" : ""}`;
+}
+
 export function expectedFraction(numerator: number, denominator: number) {
   return fraction(numerator, denominator, { simplify: false });
 }

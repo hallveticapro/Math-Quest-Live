@@ -6,6 +6,7 @@ import {
   expectedFraction,
   fraction,
   fractionDisplay,
+  fractionMeasure,
   formatExpandedForm,
   money,
   mixedNumber,
@@ -278,7 +279,7 @@ function g4DivisionRemainders(): ProblemCore {
   const dividend = divisor * quotient + remainder;
   const fractionalRemainder = `${remainder}/${divisor}`;
   return {
-    prompt: `${dividend} lanterns are packed into boxes of ${divisor}. What is ${dividend} ÷ ${divisor} as a mixed number?`,
+    prompt: `A ${dividend}-foot ribbon is cut into ${divisor} equal pieces. How many feet long is each piece? Write ${dividend} ÷ ${divisor} as a mixed number.`,
     correctAnswer: `${quotient} ${fractionalRemainder}`,
     wrongAnswers: [
       `${quotient} ${divisor - remainder}/${divisor}`,
@@ -805,17 +806,18 @@ function g4FractionTimesWhole(): ProblemCore {
   const denominator = [3, 4, 5, 6, 8, 10][randInt(0, 5)];
   const numerator = randInt(1, denominator - 1);
   const answer = expectedFraction(whole * numerator, denominator);
-  const answerWithUnit = `${answer} yards`;
 
   return {
     prompt: `A banner uses ${numerator}/${denominator} yard of ribbon. How much ribbon is needed for ${whole} banners?`,
-    correctAnswer: answerWithUnit,
+    correctAnswer: fractionMeasure(answer, "yard"),
     wrongAnswers: [
       expectedFraction(whole + numerator, denominator),
       `${whole}/${denominator}`,
       expectedFraction(whole * numerator, denominator + whole),
       expectedFraction(whole * numerator + 1, denominator),
-    ].map((value) => `${value} yards`),
+      expectedFraction(whole * numerator - 1, denominator),
+      expectedFraction(whole * numerator + 2, denominator),
+    ].map((value) => fractionMeasure(value, "yard")),
     hint: "This is repeated groups of the same fraction.",
     secondHint: "Multiply the whole number by the numerator. Keep the denominator the same.",
     richDisplay: [fractionDisplay(numerator, denominator, "Ribbon per banner")],
