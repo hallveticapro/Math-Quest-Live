@@ -1,3 +1,4 @@
+import { CROSSINGS } from "./crossings.js";
 import type { StoryPlan } from "./types.js";
 import { isSeasonalGenre, type ClassicQuestGenre } from "./genres.js";
 import { seasonalEnding, seasonalScene } from "./seasonalStories.js";
@@ -137,14 +138,14 @@ type StoryContext = {
   world: WorldDetails;
 };
 
-type StoryBeat = {
+export type StoryBeat = {
   title: string;
   text: (context: StoryContext) => string;
   choices: (context: StoryContext) => [string, string, string];
   outcomes: (context: StoryContext) => [string, string, string];
 };
 
-const BEATS: StoryBeat[] = [
+const BEATS: (StoryBeat | Record<ClassicQuestGenre, StoryBeat>)[] = [
   {
     title: "The Map Needs a Hero",
     text: ({ hero, setting, objective, helper, world: w }) => `${hero} arrives at ${setting}. "Let's ${objective}," says the ${helper}, opening ${w.tool}.\n\n${capitalize(w.marker)} marks a folded corner. What will ${hero} check first?`,
@@ -157,7 +158,7 @@ const BEATS: StoryBeat[] = [
   },
   {
     title: "A Mark in the Margin",
-    text: ({ hero, world: w }) => `A drawing in ${w.tool} points toward ${w.crossing}. One trail mark is partly covered. A narrow side path curls around it.\n\nHow should ${hero} check the way?`,
+    text: ({ hero, world: w }) => `A drawing on the map points toward ${w.crossing}. One trail mark is partly covered. A narrow side path curls around it.\n\nHow should ${hero} check the way?`,
     choices: () => ["Copy the drawing", "Uncover the mark", "Explore the side path"],
     outcomes: ({ hero }) => [
       `${hero}'s copy makes the trail much easier to follow.`,
@@ -185,19 +186,10 @@ const BEATS: StoryBeat[] = [
       `The trail marks lead ${hero} to the sign's matching notch.`,
     ],
   },
+  CROSSINGS,
   {
-    title: "The Crossing Keeps a Secret",
-    text: ({ hero, helper, world: w }) => `Beside ${w.crossing}, ${hero} finds a torn sketch of ${w.destination}. The ${helper} retrieves its missing corner.\n\nA ribbon and a flat stone lie nearby. How should they join the pieces?`,
-    choices: () => ["Match the torn edges", "Tie the ribbon", "Hold them with the stone"],
-    outcomes: ({ hero }) => [
-      `${hero} matches the torn edges, revealing the route ahead.`,
-      `${hero}'s ribbon keeps the sketch together for the journey.`,
-      `Under ${hero}'s stone, the sketch lies flat and clear.`,
-    ],
-  },
-  {
-    title: "A Pocket Full of Clues",
-    text: ({ hero, world: w }) => `${hero} discovers a pocket inside ${w.tool}. A small picture shows a doorway, a trail marker, and a meeting spot near ${w.destination}.\n\nWhich detail is worth copying?`,
+    title: "A Picture in a Pocket",
+    text: ({ hero, world: w }) => `Across the way, ${hero} finds a tiny picture tucked in a pocket of the map. It shows a doorway, a trail marker, and a meeting spot near ${w.destination}.\n\nWhich detail is worth copying?`,
     choices: () => ["Sketch the doorway", "Trace the trail marker", "Circle the meeting spot"],
     outcomes: ({ hero }) => [
       `${hero}'s doorway sketch gives the team a landmark to recognize.`,
@@ -207,11 +199,11 @@ const BEATS: StoryBeat[] = [
   },
   {
     title: "The Route Turns Around",
-    text: ({ hero }) => `A breeze catches the route sketch. ${hero} catches it, but the page is now upside down! The trail is still there.\n\nA ribbon, a stone, and a fresh sheet could help. What should ${hero} use?`,
+    text: ({ hero }) => `The route sketch tumbles out of its pocket. ${hero} catches it upside down. A new trail appears along the edge!\n\nA ribbon, a stone, and a fresh sheet could help. What should ${hero} use?`,
     choices: () => ["Anchor it with the stone", "Fasten the ribbon", "Copy the route"],
     outcomes: ({ hero }) => [
-      `${hero} anchors the sketch, keeping its route in view.`,
-      `${hero} fastens the ribbon so the sketch cannot blow away.`,
+      `${hero} anchors the sketch, keeping the new trail in view.`,
+      `${hero} fastens the ribbon to keep the sketch in place.`,
       `${hero} copies the route onto a fresh, easy-to-carry sheet.`,
     ],
   },
@@ -318,8 +310,16 @@ function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-function beatAt(turn: number, maxTurns: number) {
-  return BEATS[Math.round(((turn - 1) / (maxTurns - 1)) * (BEATS.length - 1))];
+export function classicChapterIndex(turn: number, maxTurns: number) {
+  if (!Number.isInteger(turn) || !Number.isInteger(maxTurns) || maxTurns < 2 || turn < 1 || turn > maxTurns) {
+    throw new RangeError("The chapter is outside this quest");
+  }
+  return Math.round(((turn - 1) / (maxTurns - 1)) * (BEATS.length - 1));
+}
+
+function beatAt(genre: ClassicQuestGenre, turn: number, maxTurns: number) {
+  const beat = BEATS[classicChapterIndex(turn, maxTurns)];
+  return "title" in beat ? beat : beat[genre];
 }
 
 function storyContext(plan: StoryPlan, heroName: string, genre: ClassicQuestGenre): StoryContext {
@@ -341,13 +341,13 @@ export function buildGenreFallbackScene(
   const { genre } = plan.opening;
   if (isSeasonalGenre(genre)) return seasonalScene(genre, plan.opening, progress);
   const context = storyContext(plan, progress.heroName, genre);
-  const beat = beatAt(progress.turn, progress.maxTurns);
+  const beat = beatAt(genre, progress.turn, progress.maxTurns);
   let result = "";
   if (progress.turn > 1 && progress.chosenAction) {
-    const previous = beatAt(progress.turn - 1, progress.maxTurns).choices(context);
-    const action = previous.indexOf(progress.chosenAction);
+    const previous = beatAt(genre, progress.turn - 1, progress.maxTurns);
+    const action = previous.choices(context).indexOf(progress.chosenAction);
     if (action !== -1) {
-      result = beatAt(progress.turn - 1, progress.maxTurns).outcomes(context)[action] + "\n\n";
+      result = previous.outcomes(context)[action] + "\n\n";
     }
   }
   const text = beat.text(context);
@@ -370,12 +370,12 @@ export function buildGenreFallbackEnding(
   if (isSeasonalGenre(genre)) return seasonalEnding(genre, plan.opening, heroName, chosenAction);
   const context = storyContext(plan, heroName, genre);
   const { setting, objective, helper, world } = context;
-  const final = BEATS[BEATS.length - 1];
+  const final = beatAt(genre, BEATS.length, BEATS.length);
   const choice = final.choices(context).indexOf(chosenAction ?? "");
   const firstLine = choice < 0 ? `${heroName} and the team take the last step.` : final.outcomes(context)[choice];
   return {
     endingTitle: "A Place on the Map",
-    endingText: `${firstLine} The ${helper} opens the map to its last page. Together, they ${objective} in ${setting}.\n\n${world.celebration} The guide ties a ribbon around ${heroName}'s map. "We did it together!"\n\nThe next blank page can wait. Today belongs to everyone who helped.`,
+    endingText: `${firstLine} The ${helper} opens the map to its last page. Together, they ${objective} in ${setting}.\n\n${world.celebration} The ${helper} ties a ribbon around ${heroName}’s map. “We did it together!”\n\nThe next blank page can wait. Today belongs to everyone who helped.`,
     badge: world.badge,
     safetyRating: "kid_safe" as const,
   };

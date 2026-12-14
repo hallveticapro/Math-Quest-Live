@@ -4,6 +4,7 @@ import {
   buildGenreFallbackEnding,
   buildGenreFallbackScene,
   CANONICAL_OPENINGS,
+  CLASSIC_QUEST_GENRES,
   createLocalPlan,
   QUEST_GENRES,
   SEASONAL_QUEST_GENRES,
@@ -179,4 +180,28 @@ test("chapter positions use the authored length tiers for unsupported lengths", 
       assert.throws(() => seasonalChapterIndex(genre, 1, maxTurns), RangeError);
     }
   }
+});
+
+test("every classic world has its own encounter and three consequences in every length", () => {
+  const encounters = new Set<string>();
+  const reactions = new Set<string>();
+  for (const genre of CLASSIC_QUEST_GENRES) {
+    const plan = createLocalPlan(genre);
+    const titles = new Set<string>();
+    for (const [maxTurns, turn] of [[8, 3], [12, 4], [16, 5]]) {
+      const progress = { turn, maxTurns, heroName: "Astra" };
+      const page = buildGenreFallbackScene(plan, progress);
+      titles.add(page.sceneTitle);
+      encounters.add(page.sceneTitle);
+      for (const { label } of page.choices) {
+        const next = buildGenreFallbackScene(plan, {
+          ...progress, turn: turn + 1, chosenAction: label,
+        });
+        reactions.add(next.storyText.split("\n\n")[0]);
+      }
+    }
+    assert.equal(titles.size, 1, genre);
+  }
+  assert.equal(encounters.size, CLASSIC_QUEST_GENRES.length);
+  assert.equal(reactions.size, CLASSIC_QUEST_GENRES.length * 3);
 });

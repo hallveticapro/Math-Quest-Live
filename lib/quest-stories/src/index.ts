@@ -3,6 +3,7 @@ export * from "./types.js";
 export { createLocalPlan, CANONICAL_OPENINGS } from "./openings.js";
 export {
   FALLBACK_SCENE,
+  classicChapterIndex,
   FALLBACK_ENDING,
   buildGenreFallbackScene,
   buildGenreFallbackEnding,
