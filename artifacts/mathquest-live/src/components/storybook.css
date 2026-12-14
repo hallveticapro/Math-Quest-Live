@@ -1,0 +1,160 @@
+.summary-line .open-book {padding:.5rem .9rem;font-size:.95rem;}
+.summary-line .open-book:first-of-type {margin-inline-start:auto;}
+.storybook[role=dialog] {
+  width:min(70rem, 95vw);
+  max-width:none;
+  height:min(88dvh, 48rem);
+  max-height:94dvh;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  gap:clamp(.7rem,2vh,1.1rem);
+  padding:1rem 1.3rem 1.25rem;
+  background:linear-gradient(130deg,var(--mq-surface-strong),var(--mq-background-alt));
+  overflow:hidden;
+  border-color:var(--mq-border);
+}
+.book-heading,.book-heading h2,.book-nav {display:flex;align-items:center;gap:.75rem;}
+.book-heading {min-height:2.9rem;padding-inline:.4rem 3.4rem;}
+.book-heading h2 {
+  font-size:clamp(1.3rem,2.25vw,1.8rem);
+  font-weight:800;
+  color:var(--mq-heading);
+  margin-right:auto;
+  text-wrap:balance;
+}
+.book-heading h2 svg {flex:none;}
+.storybook .dialog-close {top:1rem;right:1.1rem;}
+.book-spread {
+  overflow:auto;
+  overscroll-behavior:contain;
+  background:#fff6de;
+  scrollbar-color:#946b46 #fbeccc;
+  border-radius:1.15rem;
+  box-shadow:0 2px #b39b69,0 4px #e9d198,0 6px #765736,0 10px 12px #09061366;
+}
+.book-spread:focus-visible {outline:3px solid var(--mq-heading);outline-offset:3px;}
+.book-paper {
+  display:grid;
+  grid-template-columns:1fr 1.06fr;
+  align-items:center;
+  color:#302419;
+  min-height:100%;
+  background:linear-gradient(90deg,#f9edce,#fff9e7 42%,#f7eaca 47%,#d7bd8d 48.45%,#9c7e59 48.55%,#eeddb8 49.25%,#fff7e1 53%,#fffae9 92%,#f7e9c7);
+  animation:read-page .25s ease-out;
+}
+@keyframes read-page {from{opacity:.65;transform:translateX(.45rem);}}
+.book-words,.book-picture {min-width:0;padding:clamp(1.5rem,3.2vw,2.65rem);}
+.book-picture .scene-image {
+  box-shadow:0 0 0 3px #fffbe9,0 0 0 5px #a67935,0 .55rem 1.25rem #71310636;
+  border-radius:1.2rem;
+}
+.book-picture .scene-image img {aspect-ratio:1.5;}
+.book-picture .enlarge-art:focus-visible {outline-color:#fff;}
+.book-caption {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:.85rem;
+  color:#754116;
+  text-align:center;
+  font:italic 700 1.23rem var(--app-font-serif);
+  margin-top:1.5rem;
+}
+.book-caption svg {width:1.12rem;height:1.12rem;}
+.book-number,.book-choice strong {
+  font-size:.84rem;
+  text-transform:uppercase;
+  letter-spacing:.11em;
+  font-weight:900;
+  color:#84411a;
+}
+.book-number {display:flex;align-items:center;gap:.8rem;}
+.book-number::after {content:"";height:1px;flex:1;background:#c8a469;}
+.book-words h3 {
+  color:#163e52;
+  font-size:clamp(1.65rem,2.65vw,2.25rem);
+  font-weight:800;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+  line-height:1.08;
+  margin:.65rem 0 1rem;
+}
+.book-words .quest-prose {color:#362615;font-size:1.125rem;line-height:1.52;}
+.book-choice {
+  border-top:1px solid #d5ba85;
+  margin-top:1.2rem;
+  padding-top:.9rem;
+  display:flex;
+  align-items:center;
+  gap:.7rem;
+  font-weight:850;
+  font-size:1.125rem;
+  color:#163e52;
+  overflow-wrap:anywhere;
+  line-height:1.35;
+}
+.book-choice svg {color:#913c2b;fill:#a4402f;flex:none;align-self:flex-start;}
+.book-choice strong {display:block;margin-bottom:.16rem;}
+.book-nav {justify-content:space-between;margin-top:.4rem;}
+.book-nav>span {font-weight:850;font-variant-numeric:tabular-nums;text-align:center;}
+.book-nav button {min-width:9.25rem;}
+.book-nav [aria-disabled=true] {color:var(--mq-text-muted);background:transparent;border-color:transparent;}
+.book-nav button:last-child {background:var(--mq-heading);color:var(--mq-background);border-color:transparent;}
+.book-nav button:last-child:hover {box-shadow:inset 0 0 0 2px var(--mq-background);}
+@media(max-width:800px) {
+  .storybook[role=dialog] {width:min(36rem,96vw);height:min(95dvh,52rem);max-height:95dvh;gap:.85rem;padding:.65rem .8rem .8rem;}
+  .book-paper {grid-template-columns:100%;align-content:center;background:linear-gradient(90deg,#f7e9c7,#fff9e7 6%,#fffaeb 92%,#f7e9cc);}
+  .book-picture {padding:1.4rem 1.45rem 0;}
+  .book-picture:not(:has(.scene-image)),.book-caption {display:none;}
+  .book-words {padding:1.25rem 1.3rem 1.5rem;}
+  .book-picture .scene-image img {aspect-ratio:2.2;object-position:50% 43%;}
+  .book-words .quest-prose {font-size:1.08rem;line-height:1.45;}
+  .book-words h3 {margin:.45rem 0 .8rem;}
+  .storybook .dialog-close {top:.65rem;right:.8rem;}
+  .book-heading {padding-right:3.45rem;gap:.5rem;}
+  .book-heading h2 {font-size:1.14rem;line-height:1.15;}
+  .book-heading h2 svg {display:none;}
+  .book-heading .read-story {min-width:2.8rem;padding:.65rem;}
+  .book-nav {gap:.4rem;}
+  .book-nav button {min-width:0;padding:.56rem .72rem;gap:.3rem;}
+  .book-nav>span {font-size:.91rem;}
+}
+@media(max-width:500px) {
+  .book-heading .read-story span {position:absolute;clip-path:inset(50%);white-space:nowrap;width:1px;height:1px;overflow:hidden;}
+  .book-choice {margin-top:.95rem;}
+  .summary-line .open-book {margin-inline-start:0;}
+}
+@media(max-width:385px) {
+  .book-nav button {font-size:.94rem;padding:.54rem .68rem;}
+  .book-nav button svg {display:none;}
+  .book-nav>span {font-size:.85rem;}
+  .book-words {padding:1rem;}
+  .book-picture {padding:1.1rem 1.2rem 0;}
+}
+@media(max-height:450px) {
+  .storybook[role=dialog] {height:98dvh;max-height:98dvh;gap:.35rem;padding:.4rem .8rem;}
+  .storybook .dialog-close {top:.4rem;}
+  .book-picture .scene-image img {aspect-ratio:2.75;}
+}
+
+@media(min-width:550px) and (max-height:450px) {
+  .storybook[role=dialog] {width:min(62rem,96vw);}
+  .book-paper {
+    grid-template-columns:34% 66%;
+    align-items:start;
+    align-content:start;
+    background:#fff7e1;
+  }
+  .book-picture {position:sticky;top:0;padding:1.22rem;}
+  .book-picture .scene-image img {aspect-ratio:1.25;}
+  .book-caption {display:none;}
+  .book-words {padding:1rem 1.1rem 1rem 0;}
+  .book-words h3 {font-size:1.45rem;margin:.35rem 0 .65rem;}
+  .book-words .quest-prose {font-size:1.05rem;}
+}
+.book-paper:not(:has(.scene-image)) {
+  grid-template-columns:100%;
+  justify-items:center;
+  background:#fff7e1;
+}
+.book-picture:not(:has(.scene-image)) {display:none;}
+.book-paper:not(:has(.scene-image)) .book-words {max-width:44rem;padding-inline:1.25rem;}

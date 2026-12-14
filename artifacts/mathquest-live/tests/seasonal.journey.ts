@@ -28,6 +28,7 @@ for (const quest of adventures) {
     await page.setViewportSize(quest.viewport);
     const failures: string[] = [];
     const worlds: string[] = [];
+    const pages: { title: string; text: string; action: string; image: string }[] = [];
     page.on("pageerror", error => failures.push(error.message));
     page.on("console", message => {
       if (message.type() === "error") failures.push(message.text());
@@ -67,6 +68,12 @@ for (const quest of adventures) {
       const source = await image.getAttribute("src");
       if (!source) throw new Error("The chapter illustration is missing");
       frames.add(source);
+      pages.push({
+        title: await page.locator("h1").innerText(),
+        text: await page.locator(".quest-prose").innerText(),
+        action: await page.getByTestId(`button-choice-${choice}`).locator("span").last().innerText(),
+        image: source,
+      });
       if (index === 0) {
         await art.click();
         await expect(dialog).toHaveAccessibleName("Story illustration");
@@ -111,6 +118,47 @@ for (const quest of adventures) {
       await expect(page.getByTestId("button-new-hero")).toBeInViewport({ ratio: 1 });
       await expect(page.getByTestId("button-play-again")).toBeInViewport({ ratio: 1 });
     }
+    await page.setViewportSize(quest.viewport);
+    const book = page.getByRole("button", { name: "My Storybook" });
+    await book.click();
+    await expect(dialog).toHaveAccessibleName(/storybook/i);
+    await expect(dialog.getByRole("button", { name: "Previous" })).toBeDisabled();
+    for (const [index, original] of pages.entries()) {
+      await expect(dialog.getByRole("heading", { name: original.title, exact: true })).toBeVisible();
+      await expect(dialog.locator(".quest-prose")).toHaveText(original.text, { useInnerText: true });
+      await expect(dialog.getByText(original.action, { exact: true })).toBeVisible();
+      await expect(dialog.locator(".scene-image img")).toHaveAttribute("src", original.image);
+      await expect(dialog.getByText(`Page ${index + 1} of 9`)).toBeVisible();
+      if (index % 2) await page.keyboard.press("ArrowRight");
+      else await dialog.getByRole("button", { name: "Next" }).click();
+    }
+    await expect(dialog.getByRole("heading", { name: quest.ending })).toBeVisible();
+    await expect(dialog.getByText("Page 9 of 9")).toBeVisible();
+    await expect(dialog.locator(".scene-image img")).toHaveAttribute("src", `/images/worlds/${quest.slug}-epilogue.webp`);
+    await dialog.getByRole("button", { name: "View full illustration" }).click();
+    await expect(page.getByRole("dialog", { name: "Story illustration" })).toBeVisible();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Escape");
+    await expect(dialog.getByRole("button", { name: "View full illustration" })).toBeFocused();
+    await expect(dialog.getByText("Page 9 of 9")).toBeVisible();
+    await page.keyboard.press("ArrowLeft");
+    await expect(dialog.getByText("Page 8 of 9")).toBeVisible();
+    await expect(dialog.getByRole("region", { name: "Story page" })).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(dialog.getByText("Page 7 of 9")).toBeVisible();
+    await page.keyboard.press("End");
+    await dialog.getByRole("button", { name: "Done" }).click();
+    await expect(book).toBeFocused();
+    await page.setViewportSize({ width: 320, height: 640 });
+    await book.click();
+    await expect(dialog.getByText("Page 1 of 9")).toBeVisible();
+    for (const name of ["Previous", "Next", "Close"]) {
+      await expect(dialog.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+    }
+    expect(await dialog.evaluate(node => node.scrollWidth)).toBeLessThanOrEqual(320);
+    await page.keyboard.press("Escape");
+    await expect(book).toBeFocused();
+    await page.setViewportSize(quest.viewport);
     await page.getByTestId("button-play-again").click();
     await expect(page.getByRole("heading", { name: quest.opening })).toBeVisible();
     await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");

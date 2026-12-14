@@ -43,6 +43,13 @@ export type SceneImage =
   | PendingSceneImage
   | FailedSceneImage;
 
+export type PlayedChapter = {
+  title: string;
+  text: string;
+  choice: string;
+  illustration: SceneImage | null;
+};
+
 export type GameState = {
   screen: Screen;
   hero: Hero;
@@ -56,7 +63,7 @@ export type GameState = {
   bookStartedAt: number | null;
   bookPlan: StoryPlan | undefined;
   storySummary: string;
-  storyHistory: string;
+  completedChapters: PlayedChapter[];
   sceneTitle: string;
   storyText: string;
   illustration: SceneImage | null;
@@ -86,7 +93,7 @@ export const INITIAL_STATE: GameState = {
   bookStartedAt: null,
   bookPlan: undefined,
   storySummary: "",
-  storyHistory: "",
+  completedChapters: [],
   sceneTitle: "",
   storyText: "",
   illustration: null,

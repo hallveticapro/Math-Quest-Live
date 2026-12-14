@@ -30,6 +30,7 @@ import {
   DEFAULT_EFFECTS_VOLUME,
 } from "./lib/sounds";
 import { backgroundMusicManager } from "./lib/musicManager";
+import { currentChapter, storyHistory } from "./lib/storyHistory";
 import { QuestRequests } from "./lib/questRequests";
 
 import type { QuickWorld } from "./adventureOptions";
@@ -84,26 +85,6 @@ function appendUniqueSkill(skills: string[], problem: MathProblem) {
   const label = problem.skillLabel || problem.skill;
   if (skills.includes(label)) return skills;
   return [...skills, label];
-}
-
-function trimStoryHistory(history: string) {
-  const maxLength = 9000;
-  if (history.length <= maxLength) return history;
-  return `Earlier adventure notes were trimmed for length.\n${history.slice(-maxLength)}`;
-}
-
-function sceneHistoryEntry(chapter: number | "Intro", title: string, text: string) {
-  return `${chapter === "Intro" ? "Intro" : `Chapter ${chapter}`}: ${title}\n${text.trim()}`;
-}
-
-function appendStoryHistory(history: string, entry: string) {
-  const next = [history.trim(), entry.trim()].filter(Boolean).join("\n\n");
-  return trimStoryHistory(next);
-}
-
-function historyWithChosenAction(history: string, chosenAction: string | null) {
-  if (!chosenAction) return history;
-  return appendStoryHistory(history, `Chosen action: ${chosenAction}`);
 }
 
 export default function App() {
@@ -268,7 +249,7 @@ export default function App() {
       mathSolved: 0,
       episodeId: null,
       storySummary: "",
-      storyHistory: "",
+      completedChapters: [],
       sceneTitle: "",
       storyText: "",
       illustration: null,
@@ -303,7 +284,6 @@ export default function App() {
         choices: result.choices,
         episodeId: result.episodeId ?? null,
         storySummary: result.storySummary,
-        storyHistory: sceneHistoryEntry("Intro", result.sceneTitle, result.storyText),
       }));
       startLockRef.current = false;
     });
@@ -347,7 +327,7 @@ export default function App() {
       maxTurns: state.maxTurns,
       episodeId: state.episodeId ?? undefined,
       storySummary: state.storySummary,
-      storyHistory: historyWithChosenAction(state.storyHistory, choiceLabel),
+      storyHistory: storyHistory(state, choiceLabel),
       chosenAction: choiceLabel,
       mathSolved: isEnding ? state.mathSolved + 1 : undefined,
       lastMathSkill: buildSafeMathSkillMetadata(mathProblem),
@@ -428,7 +408,7 @@ export default function App() {
         maxTurns: state.maxTurns,
         episodeId: state.episodeId ?? undefined,
         storySummary: state.storySummary,
-        storyHistory: historyWithChosenAction(state.storyHistory, state.chosenAction),
+        storyHistory: storyHistory(state),
         chosenAction: state.chosenAction ?? undefined,
         mathSolved: newMathSolved,
       }, { signal }),
@@ -443,10 +423,8 @@ export default function App() {
       endingText: result.endingText,
       illustration: result.image ?? null,
       badge: result.badge,
-      storyHistory: appendStoryHistory(
-        historyWithChosenAction(s.storyHistory, s.chosenAction),
-        `Ending: ${result.endingTitle}\n${result.endingText}`,
-      ),
+      completedChapters: [...s.completedChapters, currentChapter(s)],
+      chosenAction: null,
     }));
     actionLockRef.current = false;
     mathAnswerLockRef.current = false;
@@ -473,7 +451,7 @@ export default function App() {
         maxTurns: state.maxTurns,
         episodeId: state.episodeId ?? undefined,
         storySummary: state.storySummary,
-        storyHistory: historyWithChosenAction(state.storyHistory, state.chosenAction),
+        storyHistory: storyHistory(state),
         chosenAction: state.chosenAction || "",
         mathResult: `Solved a ${state.recoveryMode ? "recovery" : "standard"} ${problem.difficulty} problem practicing ${problem.skillLabel || problem.skill}.`,
       }, { signal }),
@@ -492,10 +470,8 @@ export default function App() {
       illustration: result.image ?? null,
       choices: result.choices,
       storySummary: result.storySummary,
-      storyHistory: appendStoryHistory(
-        historyWithChosenAction(s.storyHistory, s.chosenAction),
-        sceneHistoryEntry(nextTurn, result.sceneTitle, result.storyText),
-      ),
+      completedChapters: [...s.completedChapters, currentChapter(s)],
+      chosenAction: null,
     }));
     actionLockRef.current = false;
     mathAnswerLockRef.current = false;

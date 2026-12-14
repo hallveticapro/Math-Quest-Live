@@ -5,7 +5,7 @@ import { playFanfare } from "../lib/sounds";
 import { isSeasonalGenre } from "../adventureOptions";
 import { sceneArt, worldArt } from "../sceneArt";
 import { SceneImage } from "../components/SceneImage";
-import { ReadAloud } from "../components/ReadAloud";
+import { Storybook } from "../components/Storybook";
 import { getQuestLengthByTurns } from "../questLengths";
 import { getDifficultyBand } from "../math/floridaBestMath";
 import { resetScrollForTransition } from "../lib/scroll";
@@ -56,7 +56,7 @@ export function EndingScreen({ state, onPlayAgain, onNewHero, topControls }: End
           <div className="summary-line">
             <span>{mathSolved} / {maxTurns} challenges solved</span>
             <span>{getQuestLengthByTurns(maxTurns).label} · {getDifficultyBand(difficulty).displayName}</span>
-            <ReadAloud text={endingText} />
+            <Storybook state={state} />
           </div>
           {practicedSkills.length > 0 && (
             <details className="skill-details">
