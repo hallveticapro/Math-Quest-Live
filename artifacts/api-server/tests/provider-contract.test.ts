@@ -289,14 +289,16 @@ test("an image URL without PNG bytes leaves the SDK story playable and never fet
   assert.ok(body.image === undefined || body.image.status === "failed");
 });
 
-test("the production application starts without an API key and serves a playable seasonal opening", async () => {
+async function checkBuiltInOpening(key: string) {
   const appUrl = new URL("../src/app.ts", import.meta.url).href;
   const code = `
     import assert from "node:assert/strict";
     const originalFetch = globalThis.fetch;
     let origin = "";
+    let externalRequests = 0;
     globalThis.fetch = (input, init) => {
       const url = new URL(input instanceof Request ? input.url : input);
+      if (url.origin !== origin) externalRequests++;
       assert.equal(url.origin, origin);
       return originalFetch(input, init);
     };
@@ -311,6 +313,7 @@ test("the production application starts without an API key and serves a playable
       });
       assert.equal(response.status, 200);
       const body = await response.json();
+      assert.equal(externalRequests, 0);
       assert.equal(body.safetyRating, "kid_safe");
       assert.equal(body.choices.length, 3);
       assert.match(body.storyText, /fox|chime|aurora/i);
@@ -331,7 +334,7 @@ test("the production application starts without an API key and serves a playable
     {
       env: {
         ...process.env,
-        OPENAI_API_KEY: "",
+        OPENAI_API_KEY: key,
         LOG_LEVEL: "silent",
         NODE_ENV: "production",
       },
@@ -340,4 +343,14 @@ test("the production application starts without an API key and serves a playable
   );
   assert.equal(stdout, "");
   assert.equal(stderr, "");
-});
+}
+
+for (const [setting, key] of [
+  ["an empty key", ""],
+  ["whitespace", "   "],
+  ["the old example key", "your_openai_api_key_here"],
+] as const) {
+  test(`a seasonal opening skips the provider with ${setting}`, () =>
+    checkBuiltInOpening(key),
+  );
+}

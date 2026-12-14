@@ -41,12 +41,12 @@ const rawPort = process.env.FRONTEND_PORT ?? "18567";
 
 const port = Number(rawPort);
 
-if (Number.isNaN(port) || port <= 0) {
-  throw new Error(`Invalid PORT value: "${rawPort}"`);
+if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+  throw new Error(`Invalid FRONTEND_PORT value: "${rawPort}"`);
 }
 
 const basePath = process.env.BASE_PATH ?? "/";
-const apiProxyTarget = process.env.API_PROXY_TARGET ?? "http://localhost:8080";
+const apiProxyTarget = process.env.API_PROXY_TARGET || `http://localhost:${process.env.PORT || "8080"}`;
 const host = process.env.HOST ?? "127.0.0.1";
 const defaultAllowedHosts = ["localhost", "127.0.0.1", "::1", host];
 

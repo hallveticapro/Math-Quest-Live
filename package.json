@@ -4,8 +4,9 @@
   "license": "MIT",
   "packageManager": "pnpm@11.0.8",
   "scripts": {
-    "preinstall": "sh -c 'rm -f package-lock.json yarn.lock; case \"$npm_config_user_agent $npm_execpath\" in *pnpm*) ;; *) echo \"Use pnpm instead\" >&2; exit 1 ;; esac'",
-    "dev": "set -a; [ ! -f .env ] || . ./.env; set +a; pnpm -r --parallel --filter @workspace/api-server --filter @workspace/mathquest-live run dev",
+    "preinstall": "sh -c 'case \"$npm_config_user_agent $npm_execpath\" in *pnpm*) ;; *) echo \"Use pnpm instead\" >&2; exit 1 ;; esac'",
+    "dev": "node --env-file-if-exists=.env --run dev:workspace",
+    "dev:workspace": "pnpm -r --parallel --filter @workspace/api-server --filter @workspace/mathquest-live run dev",
     "build": "pnpm run typecheck && pnpm -r --if-present run build",
     "start": "NODE_ENV=${NODE_ENV:-production} PORT=${PORT:-3000} STATIC_DIR=${STATIC_DIR:-artifacts/mathquest-live/dist/public} node --enable-source-maps artifacts/api-server/dist/index.mjs",
     "typecheck:libs": "tsc --build --force",

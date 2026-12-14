@@ -1,8 +1,11 @@
 import OpenAI from "openai";
 
-const apiKey = process.env.OPENAI_API_KEY;
+const apiKey = process.env.OPENAI_API_KEY?.trim();
 
-export const openai = apiKey ? new OpenAI({ apiKey, maxRetries: 0 }) : null;
+export const openai =
+  apiKey && apiKey !== "your_openai_api_key_here"
+    ? new OpenAI({ apiKey, maxRetries: 0 })
+    : null;
 
 export function requireOpenAI() {
   if (!openai) {
