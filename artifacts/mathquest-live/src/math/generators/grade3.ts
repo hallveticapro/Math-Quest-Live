@@ -1,4 +1,5 @@
 import {
+  formatNumber,
   dataTableDisplay,
   fraction,
   fractionDisplay,
@@ -33,16 +34,16 @@ function g3PlaceValueDigit(): ProblemCore {
     .map((candidate) => targetDigit * candidate.value);
 
   return {
-    prompt: `The treasure map number is ${number.toLocaleString()}. What is the value of the ${targetDigit} in the ${place.label} place?`,
-    correctAnswer: answer.toLocaleString(),
+    prompt: `The treasure map number is ${formatNumber(number)}. What is the value of the ${targetDigit} in the ${place.label} place?`,
+    correctAnswer: formatNumber(answer),
     wrongAnswers: [
       targetDigit,
       ...otherPlaceValues,
       answer + place.value,
       Math.max(place.value, answer - place.value),
-    ].map((value) => value.toLocaleString()),
+    ].map(formatNumber),
     hint: "Look at the place where the digit sits. Thousands, hundreds, tens, and ones have different values.",
-    secondHint: `The ${place.label} place means the digit is worth ${place.value.toLocaleString()} times as much as the digit itself.`,
+    secondHint: `The ${place.label} place means the digit is worth ${formatNumber(place.value)} times as much as the digit itself.`,
   };
 }
 
@@ -60,7 +61,7 @@ function g3ExpandedForm(): ProblemCore {
   ]);
 
   return {
-    prompt: `Which expanded form matches ${number.toLocaleString()}?`,
+    prompt: `Which expanded form matches ${formatNumber(number)}?`,
     correctAnswer: correct,
     wrongAnswers: [
       formatExpandedForm([thousands * 100, hundreds * 1000, tens * 10, ones]),
@@ -82,14 +83,12 @@ function g3WholeNumberCompare(): ProblemCore {
   const askGreater = Math.random() < 0.6;
 
   return {
-    prompt: `Which number is ${askGreater ? "greater" : "less"}: ${a.toLocaleString()} or ${b.toLocaleString()}?`,
-    correctAnswer: (askGreater ? greater : lesser).toLocaleString(),
+    prompt: `Which number is ${askGreater ? "greater" : "less"}: ${formatNumber(a)} or ${formatNumber(b)}?`,
+    correctAnswer: formatNumber(askGreater ? greater : lesser),
     wrongAnswers: [
-      (askGreater ? lesser : greater).toLocaleString(),
+      formatNumber(askGreater ? lesser : greater),
       "They are equal",
-      (greater + 10).toLocaleString(),
-      Math.max(0, lesser - 10).toLocaleString(),
-      `${a.toLocaleString()} and ${b.toLocaleString()}`,
+      "There is not enough information",
     ],
     hint: "Compare from left to right, starting with the thousands place.",
     secondHint: "The first place where the digits are different tells which whole number is greater.",

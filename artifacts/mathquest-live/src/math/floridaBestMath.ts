@@ -533,7 +533,7 @@ export const FL_BEST_MATH_BANDS: Record<DifficultyKey, FloridaBestMathBand> = {
           "Practice multi-digit whole-number addition and subtraction with and without regrouping within Grade 4 expectations.",
         skill: "multi-digit addition and subtraction",
         generator: "g4MultiDigitAddSubtract",
-        ...benchmarkMetadata("MA.4.NSO.2.7"),
+        ...benchmarkMetadata("MA.4.NSO.2.7", "possible_mismatch_with_current_app_usage"),
       },
       {
         id: "g4_multiplication",

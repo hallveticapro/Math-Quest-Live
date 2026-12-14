@@ -1,5 +1,7 @@
 import type { BenchmarkVerificationStatus } from './floridaBestMath';
 
+export const formatNumber = new Intl.NumberFormat("en-US").format;
+
 export type MathProblem = {
   prompt: string;
   choices: string[];
@@ -343,7 +345,7 @@ export function unitAnswer(
 ) {
   const numeric = typeof value === "number" ? value : Number(value);
   const unit = Number.isFinite(numeric) && Math.abs(numeric) === 1 ? singular : plural;
-  const text = typeof value === "number" ? value.toLocaleString() : value;
+  const text = typeof value === "number" ? formatNumber(value) : value;
   return `${text} ${unit}`;
 }
 
@@ -402,7 +404,7 @@ export function fractionDisplay(
 export function formatExpandedForm(parts: number[]) {
   return parts
     .filter((part) => part !== 0)
-    .map((part) => part.toLocaleString())
+    .map(formatNumber)
     .join(" + ");
 }
 

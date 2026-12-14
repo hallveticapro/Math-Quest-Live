@@ -1,4 +1,5 @@
 import {
+  formatNumber,
   customaryReferenceTableDisplay,
   dataTableDisplay,
   decimalDistractors,
@@ -573,14 +574,14 @@ function g5WholeNumberMultiplication(): ProblemCore {
   const answer = a * b;
   return {
     prompt: `A sky caravan carries ${a} supply boxes on each wagon. There are ${b} wagons. How many supply boxes are there in all?`,
-    correctAnswer: answer.toLocaleString(),
+    correctAnswer: formatNumber(answer),
     wrongAnswers: [
       a + b,
       a * (b + 1),
       (a + 10) * b,
       answer - a,
       answer + b,
-    ].map((value) => value.toLocaleString()),
+    ].map(formatNumber),
     hint: "Use multi-digit multiplication. Break one factor into tens and ones if that helps.",
     secondHint: "Multiply each place-value part, then add the partial products.",
   };
@@ -592,14 +593,14 @@ function g5WholeNumberDivision(): ProblemCore {
   const remainder = randInt(1, divisor - 1);
   const dividend = divisor * quotient + remainder;
   return {
-    prompt: `A ${dividend.toLocaleString()}-meter trail has ${divisor} equal sections. How many meters long is each section? Write ${dividend.toLocaleString()} ÷ ${divisor} as a mixed number.`,
+    prompt: `A ${formatNumber(dividend)}-meter trail has ${divisor} equal sections. How many meters long is each section? Write ${formatNumber(dividend)} ÷ ${divisor} as a mixed number.`,
     correctAnswer: `${quotient} ${remainder}/${divisor}`,
     wrongAnswers: [
       `${quotient} ${divisor - remainder}/${divisor}`,
       `${quotient + 1} ${remainder}/${divisor}`,
       `${quotient - 1} ${remainder}/${divisor}`,
       `${quotient} ${remainder}/${divisor + 1}`,
-      quotient.toLocaleString(),
+      formatNumber(quotient),
     ],
     hint: "Divide to find the whole-number quotient first.",
     secondHint: "Write the leftover amount as a fraction over the divisor.",
@@ -629,17 +630,17 @@ function g5MeasurementConversion(): ProblemCore {
 
   return {
     prompt: `Use the reference table below. The quest record shows ${amount} ${conversion.from}. How many ${conversion.to} is that?`,
-    correctAnswer: `${answer.toLocaleString()} ${conversion.to}`,
+    correctAnswer: `${formatNumber(answer)} ${conversion.to}`,
     wrongAnswers: [
-      `${(amount + conversion.factor).toLocaleString()} ${conversion.to}`,
-      `${Math.max(1, answer - conversion.factor).toLocaleString()} ${conversion.to}`,
-      `${(answer + conversion.factor).toLocaleString()} ${conversion.to}`,
-      `${amount.toLocaleString()} ${conversion.to}`,
+      `${formatNumber(amount + conversion.factor)} ${conversion.to}`,
+      `${formatNumber(Math.max(1, answer - conversion.factor))} ${conversion.to}`,
+      `${formatNumber(answer + conversion.factor)} ${conversion.to}`,
+      `${formatNumber(amount)} ${conversion.to}`,
     ],
     hint: `Convert from ${conversion.from} to ${conversion.to} using the reference table.`,
     secondHint: conversion.steps
       ? `${conversion.steps}. Multiply ${amount} by ${conversion.factor}.`
-      : `Each ${conversion.singularFrom} has ${conversion.factor.toLocaleString()} ${conversion.to}, so multiply ${amount} by ${conversion.factor.toLocaleString()}.`,
+      : `Each ${conversion.singularFrom} has ${formatNumber(conversion.factor)} ${conversion.to}, so multiply ${amount} by ${formatNumber(conversion.factor)}.`,
     richDisplay: [customaryReferenceTableDisplay(conversion.category, 5)],
   };
 }

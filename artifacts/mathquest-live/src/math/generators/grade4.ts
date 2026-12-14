@@ -1,4 +1,5 @@
 import {
+  formatNumber,
   customaryReferenceTableDisplay,
   dataTableDisplay,
   degreeAnswer,
@@ -24,19 +25,12 @@ function g4Rounding(): ProblemCore {
   const place = [10, 100, 1000][randInt(0, 2)];
   const answer = Math.round(value / place) * place;
   return {
-    prompt: `Round ${value.toLocaleString()} to the nearest ${place.toLocaleString()}.`,
-    correctAnswer: answer.toLocaleString(),
-    wrongAnswers: [
-      answer + place,
-      answer - place,
-      answer + place * 2,
-      answer - place * 2,
-      Math.floor(value / place) * place,
-      Math.ceil(value / place) * place,
-      value,
-    ]
-      .filter((n) => n >= 0 && n <= 10_000)
-      .map((n) => n.toLocaleString()),
+    prompt: `Round ${formatNumber(value)} to the nearest ${formatNumber(place)}.`,
+    correctAnswer: formatNumber(answer),
+    wrongAnswers: [1, -1, 2, -2, 3, -3]
+      .map(offset => answer + offset * place)
+      .filter(candidate => candidate >= 0 && candidate <= 10_000)
+      .map(formatNumber),
     hint: "Find the place you are rounding to, then look at the digit immediately to its right.",
     secondHint: "If the digit to the right is 5 or more, round up. If it is 4 or less, keep the rounding place the same.",
   };
@@ -87,7 +81,7 @@ function g4ExpandedForm(): ProblemCore {
   ]);
 
   return {
-    prompt: `Which expanded form matches ${number.toLocaleString()}?`,
+    prompt: `Which expanded form matches ${formatNumber(number)}?`,
     correctAnswer: correct,
     wrongAnswers: [
       formatExpandedForm([
@@ -129,13 +123,12 @@ function g4WholeNumberCompare(): ProblemCore {
   const answer = askGreater ? values[1] : values[0];
 
   return {
-    prompt: `Which number is ${askGreater ? "greater" : "less"}: ${a.toLocaleString()} or ${b.toLocaleString()}?`,
-    correctAnswer: answer.toLocaleString(),
+    prompt: `Which number is ${askGreater ? "greater" : "less"}: ${formatNumber(a)} or ${formatNumber(b)}?`,
+    correctAnswer: formatNumber(answer),
     wrongAnswers: [
-      (askGreater ? values[0] : values[1]).toLocaleString(),
+      formatNumber(askGreater ? values[0] : values[1]),
       "They are equal",
-      (values[1] + 1000).toLocaleString(),
-      Math.max(0, values[0] - 1000).toLocaleString(),
+      "There is not enough information",
     ],
     hint: "Compare place values from left to right.",
     secondHint: "Start with the greatest place. The first different digit decides the comparison.",
@@ -194,16 +187,16 @@ function g4MultiDigitAddSubtract(): ProblemCore {
 
   return {
     prompt: add
-      ? `A library shelf has ${first.toLocaleString()} story cards and ${second.toLocaleString()} puzzle cards. How many cards are there in all?`
-      : `A sky archive has ${first.toLocaleString()} map pages. The wind sorts away ${second.toLocaleString()} pages. How many pages are left?`,
-    correctAnswer: answer.toLocaleString(),
+      ? `A library shelf has ${formatNumber(first)} story cards and ${formatNumber(second)} puzzle cards. How many cards are there in all?`
+      : `A sky archive has ${formatNumber(first)} map pages. The wind sorts away ${formatNumber(second)} pages. How many pages are left?`,
+    correctAnswer: formatNumber(answer),
     wrongAnswers: [
       add ? Math.abs(first - second) : first + second,
       answer + 100,
       Math.max(0, answer - 100),
       answer + (regrouping ? 1_000 : 10),
       Math.max(0, answer - (regrouping ? 1_000 : 10)),
-    ].map((value) => value.toLocaleString()),
+    ].map(formatNumber),
     hint: add
       ? "Line up the place values before adding."
       : "Line up the place values before subtracting.",
@@ -238,14 +231,14 @@ function g4TwoDigitMultiplication(): ProblemCore {
   const answer = a * b;
   return {
     prompt: `A supply cart has ${a} bundles with ${b} beads in each bundle. How many beads are there?`,
-    correctAnswer: answer.toLocaleString(),
+    correctAnswer: formatNumber(answer),
     wrongAnswers: [
       a * (b + 1),
       (a + 1) * b,
       a + b,
       answer - a,
       answer + b,
-    ].map((value) => value.toLocaleString()),
+    ].map(formatNumber),
     hint: "Break one factor into tens and ones.",
     secondHint: `You can think of ${a} × ${b} as ${a} × ${Math.floor(b / 10) * 10} plus ${a} × ${b % 10}.`,
   };
@@ -259,14 +252,14 @@ function g4EstimateProduct(): ProblemCore {
   const answer = roundedA * roundedB;
   return {
     prompt: `Estimate ${a} × ${b} by rounding each factor to the nearest ten first.`,
-    correctAnswer: answer.toLocaleString(),
+    correctAnswer: formatNumber(answer),
     wrongAnswers: [
       a * b,
       roundedA * b,
       a * roundedB,
       answer + 100,
       Math.max(0, answer - 100),
-    ].map((value) => value.toLocaleString()),
+    ].map(formatNumber),
     hint: "Round both factors before multiplying.",
     secondHint: `${a} rounds to ${roundedA}, and ${b} rounds to ${roundedB}. Multiply the rounded numbers.`,
   };
