@@ -38,7 +38,7 @@ export function EndingScreen({ state, onPlayAgain, onNewHero, topControls }: End
       </header>
       <article className="quest-panel ending-page page-arrive">
         <div className="ending-header">
-          <img alt="" src={isSeasonalGenre(adventureSeed) ? worldArt(adventureSeed, "badge") : "/images/reward.webp"} />
+          <img alt="" width="380" height="380" src={isSeasonalGenre(adventureSeed) ? worldArt(adventureSeed, "badge") : "/images/reward.webp"} />
           <div>
             <span className="chapter-label">Quest complete</span>
             <h1 ref={title} tabIndex={-1}>{endingTitle}</h1>

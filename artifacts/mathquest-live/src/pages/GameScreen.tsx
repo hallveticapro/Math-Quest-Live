@@ -90,7 +90,7 @@ function LoadingPage({ kind }: { kind: LoadingKind }) {
 
   return (
     <section className="quest-panel load-page page-arrive" role="status">
-      <img src="/images/chronicle.webp" alt="" />
+      <img src="/images/chronicle.webp" width="720" height="720" alt="" />
       <h1>{kind === "intro" ? "Opening your quest" : kind === "ending" ? "Your quest is complete!" : "Correct!"}</h1>
       <p>{messages[0]}</p>
       <div className="loading-bar" aria-hidden="true" />

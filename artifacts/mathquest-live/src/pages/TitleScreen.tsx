@@ -35,7 +35,9 @@ export function TitleScreen({ onBegin, onQuickStart, muted, onMuteChange }: Titl
   return (
     <main className="home-screen">
       <picture className="home-landscape" aria-hidden="true">
+        <source type="image/avif" media="(max-aspect-ratio: 4/5)" srcSet="/images/moonrise-portrait.avif" />
         <source media="(max-aspect-ratio: 4/5)" srcSet="/images/moonrise-portrait.webp" />
+        <source type="image/avif" srcSet="/images/moonrise.avif" />
         <img src="/images/moonrise.webp" alt="" fetchPriority="high" />
       </picture>
       <div className="fireflies" aria-hidden="true">
@@ -64,7 +66,12 @@ export function TitleScreen({ onBegin, onQuickStart, muted, onMuteChange }: Titl
 
       <section className="home-menu" aria-labelledby="game-title">
         <h1 id="game-title">
-          <img className="home-wordmark" src="/images/wordmark.webp" alt="MathQuest Live" fetchPriority="high" />
+          <picture>
+            <source type="image/avif" sizes="(max-width: 480px) 94vw, 752px"
+              srcSet="/images/wordmark-small.avif 760w, /images/wordmark.avif 1280w" />
+            <img className="home-wordmark" src="/images/wordmark.webp" width="1280" height="524"
+              alt="MathQuest Live" fetchPriority="high" />
+          </picture>
         </h1>
         <p className="home-tagline">Where math practice becomes an adventure.</p>
         <div className="home-actions">
