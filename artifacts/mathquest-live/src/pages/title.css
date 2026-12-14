@@ -194,3 +194,12 @@
   .quick-dialog .quest-action { padding-inline: .4rem; font-size: 1rem; }
   .quick-length { gap: .375rem; }
 }
+.quick-option:focus-visible, .pick-option:focus-visible {
+  outline: 3px solid var(--mq-secondary);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.quick-dialog .quick-option[aria-pressed="true"] {
+  color: var(--mq-heading);
+  background-color: color-mix(in srgb,var(--mq-heading) 17%,var(--mq-surface));
+}

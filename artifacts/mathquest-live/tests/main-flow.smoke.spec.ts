@@ -80,8 +80,6 @@ async function answerMathGateUntilVisible(page: Page, expectedText: string) {
 async function continueSetupQuestion(page: Page) {
   await expect(page.getByTestId("button-setup-next")).toBeVisible();
   await page.getByTestId("button-setup-next").click();
-  await expect(page.getByTestId("button-confirmation-continue")).toBeVisible();
-  await page.getByTestId("button-confirmation-continue").click();
 }
 
 async function selectFirstOptionAndContinue(page: Page, testIdPrefix: string) {
@@ -148,10 +146,17 @@ test("full Chronicler setup keeps setup settings audio-only and starts a story",
 
   await selectFirstOptionAndContinue(page, "button-difficulty-");
   await continueSetupQuestion(page);
+  const starts: string[] = [];
+  page.on("request", request => {
+    if (request.url().endsWith("/api/game/start")) starts.push(request.postDataJSON().adventureSeed);
+  });
   await selectFirstOptionAndContinue(page, "button-genre-");
+  await expect(page.getByTestId("button-color-scheme-arcaneMidnight")).toBeVisible();
   await continueSetupQuestion(page);
 
   await expect(page.getByText("The First Page Opens")).toBeVisible();
+  expect(starts).toHaveLength(1);
+  expect(starts[0]).not.toBe("Surprise Me!");
   await expect(page.getByTestId("button-quest-settings")).toBeVisible();
 });
 
