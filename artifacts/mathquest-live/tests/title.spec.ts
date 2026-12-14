@@ -13,11 +13,14 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const controls = [page.getByTestId("button-begin-quest"), page.getByTestId("button-quick-start")];
     await controls[0].waitFor();
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(async () => {
+      await Promise.all([...document.fonts].map(face => face.load()));
+    });
+    const logo = page.getByRole("img", { name: "MathQuest Live", exact: true });
+    expect(await logo.evaluate((image: HTMLImageElement) => image.complete)).toBe(false);
     const positions = () => Promise.all(controls.map(control => control.boundingBox()));
     const before = await positions();
     delayed.resolve();
-    const logo = page.getByRole("img", { name: "MathQuest Live", exact: true });
     await logo.evaluate((image: HTMLImageElement) => image.decode());
     const after = await positions();
     for (const [index, control] of controls.entries()) {
