@@ -27,9 +27,9 @@ export function EndingScreen({ state, onPlayAgain, onNewHero, topControls }: End
   useEffect(() => {
     title.current?.focus({preventScroll: true});
     resetScrollForTransition();
-    const timer = window.setTimeout(playFanfare, 400);
+    const timer = window.setTimeout(() => playFanfare(adventureSeed), 400);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [adventureSeed]);
 
   return (
     <main className="quest-shell ending-screen" data-world={adventureSeed}>

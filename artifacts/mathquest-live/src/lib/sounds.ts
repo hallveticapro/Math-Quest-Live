@@ -140,7 +140,33 @@ export function playWrong() {
   }, 300);
 }
 
-export function playFanfare() {
+function winterChimes(voice: Instrument, at: number) {
+  for (const [delay, pitch] of [[0, 587.33], [0.23, 880], [0.36, 659.25], [0.6, 739.99]]) {
+    pluck(voice, at + delay, pitch, 0.9, 0.14);
+  }
+  pluck(voice, at, 293.66, 1.12, 0.135);
+  pluck(voice, at + 0.36, 220, 0.94, 0.11);
+  [293.66, 440, 587.33, 739.99, 1174.66].forEach((pitch, i) => {
+    pluck(voice, at + 0.86 + i * 0.058, pitch, 1.25, i === 4 ? 0.071 : 0.105);
+  });
+}
+
+function stationBells(voice: Instrument, at: number) {
+  for (const [delay, pitch] of [[0, 392], [0.19, 493.88], [0.29, 440], [0.46, 392], [0.66, 587.33]]) {
+    pluck(voice, at + delay, pitch, 0.42, 0.157);
+  }
+  for (const [delay, pitch] of [[0, 196], [0.29, 293.66], [0.58, 246.94]]) {
+    pluck(voice, at + delay, pitch, 0.39, 0.14);
+  }
+  [196, 392, 493.88, 587.33].forEach((pitch, i) => {
+    pluck(voice, at + 0.86 + i * 0.014, pitch, 1.2, 0.076);
+  });
+  pluck(voice, at + 0.91, 783.99, 1.35, 0.158);
+}
+
+export function playFanfare(world?: string) {
+  if (world === "Winter Lights") return play(winterChimes, 1500);
+  if (world === "Christmas Express") return play(stationBells, 1400);
   play((voice, at) => {
     for (const [delay, pitch] of [[0, 392], [0.125, 493.88], [0.25, 587.33], [0.45, 880], [0.61, 739.99], [0.8, 783.99]]) {
       pluck(voice, at + delay, pitch, delay < 0.8 ? 0.62 : 1.35, 0.17);
