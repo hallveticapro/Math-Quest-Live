@@ -227,6 +227,7 @@ function g3AreaPerimeter(): ProblemCore {
       answer + length,
       Math.max(1, answer - width),
     ].map((value) => unitAnswer(value, unitSingular, unitPlural)),
+    richDisplay: [{ type: "rectangle", length, width, perimeter: !area }],
     hint: area
       ? "Area covers the inside of a rectangle. Multiply length by width."
       : "Perimeter is the distance around the rectangle. Add all four sides.",
@@ -255,6 +256,10 @@ function g3CompositeArea(): ProblemCore {
       totalArea + firstWidth,
       Math.max(1, totalArea - secondWidth),
     ].map((value) => unitAnswer(value, "square unit", "square units")),
+    richDisplay: [
+      { type: "rectangle", length: firstLength, width: firstWidth },
+      { type: "rectangle", length: secondLength, width: secondWidth },
+    ],
     hint: "Find the area of each rectangle first.",
     secondHint: "Multiply length × width for each rectangle, then add the two areas because they do not overlap.",
   };

@@ -452,6 +452,7 @@ function g4AreaPerimeterRectangles(): ProblemCore {
       `${2 * (length + width)} feet`,
       `${answer + length} ${area ? "square feet" : "feet"}`,
     ],
+    richDisplay: [{ type: "rectangle", length, width, perimeter: !area }],
     hint: area
       ? "Area covers the inside of the rectangle. Multiply length by width."
       : "Perimeter is the distance around the rectangle. Add all four sides.",
@@ -479,6 +480,10 @@ function g4SamePerimeterArea(): ProblemCore {
       "They have the same area",
       `${perimeter} square units`,
       `${Math.max(areaA, areaB)} units`,
+    ],
+    richDisplay: [
+      { type: "rectangle", length: lengthA, width: widthA },
+      { type: "rectangle", length: lengthB, width: widthB },
     ],
     hint: "Same perimeter does not always mean same area. Find each rectangle's area.",
     secondHint: "Multiply length by width for each rectangle, then compare the two areas.",
@@ -1028,7 +1033,8 @@ function g4AngleClassification(): ProblemCore {
     wrongAnswers: ["acute", "right", "obtuse", "straight", "reflex"].filter(
       (choice) => choice !== angle.label,
     ),
-    hint: "Use the angle-size categories.",
+    richDisplay: [{ type: "angle", total: angle.measure, known: [] }],
+    hint: "Compare your angle with a quarter turn (90°) and a half turn (180°).",
     secondHint: "Acute is less than 90°, right is 90°, obtuse is between 90° and 180°, straight is 180°, and reflex is greater than 180°.",
   };
 }
@@ -1049,6 +1055,7 @@ function g4Angles(): ProblemCore {
       answer + 10,
       answer - 10,
     ]),
+    richDisplay: [{ type: "angle", total: whole, known: [known] }],
     hint: "The two angles combine to make the whole angle. Use subtraction to find the missing part.",
     secondHint: "Start with the whole angle, then subtract the angle you already know.",
   };
@@ -1073,6 +1080,7 @@ function g4AnglesThreePart(): ProblemCore {
       answer + 10,
       answer - 10,
     ]),
+    richDisplay: [{ type: "angle", total: whole, known: [first, second] }],
     hint: "The three angle parts combine to make the whole angle.",
     secondHint: "Add the two known angles first. Then subtract that sum from the whole angle.",
   };

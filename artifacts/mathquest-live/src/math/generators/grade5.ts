@@ -366,6 +366,7 @@ function g5Volume(): ProblemCore {
       answer + length * width,
       Math.max(1, answer - width * height),
     ].map((value) => unitAnswer(value, "cubic unit", "cubic units")),
+    richDisplay: [{ type: "prism", length, width, height }],
     hint: "Volume tells how much space a rectangular prism takes up. Multiply length × width × height.",
     secondHint: "Find the base area first with length × width, then multiply by the height.",
   };
@@ -386,6 +387,7 @@ function g5VolumeUnitCubes(): ProblemCore {
       answer + rows,
       Math.max(1, answer - cubesPerRow),
     ].map((value) => unitAnswer(value, "cubic unit", "cubic units")),
+    richDisplay: [{ type: "prism", length: cubesPerRow, width: rows, height: layers }],
     hint: "Count all the unit cubes by multiplying layers, rows, and cubes per row.",
     secondHint: "Find cubes in one layer first, then multiply by the number of layers.",
   };
@@ -404,6 +406,7 @@ function g5CoordinatePoint(): ProblemCore {
       `(${Math.max(0, x - 1)}, ${y})`,
       `(${x}, ${Math.max(0, y - 1)})`,
     ],
+    richDisplay: [{ type: "point", x, y }],
     hint: "In an ordered pair, the first number is x and the second number is y.",
     secondHint: "East matches x. North matches y. Write the point as (x, y).",
   };
@@ -433,6 +436,7 @@ function g5CoordinateAxes(): ProblemCore {
       `(0, ${y})`,
       `(${x + 1}, ${y})`,
     ],
+    richDisplay: [{ type: "point", x, y }],
     hint: "Start at the origin. Move right for x, then up for y.",
     secondHint: "Ordered pairs are written as (x, y).",
   };

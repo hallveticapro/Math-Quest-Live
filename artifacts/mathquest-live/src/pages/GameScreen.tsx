@@ -11,6 +11,7 @@ import { SceneImage } from "../components/SceneImage";
 import { ReadAloud } from "../components/ReadAloud";
 import { HeroPortrait } from "../components/QuestArt";
 import { mathNarration } from "../lib/mathNarration";
+import { MathVisualHint } from "../components/MathVisualHint";
 import { MathInlineText, MathRichDisplay } from "../components/MathRichDisplay";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../components/ui/dialog";
 import { getQuestLengthByTurns } from "../questLengths";
@@ -262,6 +263,7 @@ function Challenge({ state, problem, onMathAnswer }: Pick<GameScreenProps, "stat
                 <strong>{state.wrongAttempts ? "Try another answer" : support ? "Support Hint" : "Hint"}</strong>
                 <p><MathInlineText text={hint} /></p>
               </div>
+              <MathVisualHint items={problem.richDisplay} />
             </div>
           ) : null}
         </div>

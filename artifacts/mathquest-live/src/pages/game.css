@@ -123,7 +123,7 @@
 .challenge-feedback>[role=status] {width:100%;}
 .challenge-feedback>button + [role=status]:not(:empty) {margin-top:.9rem;}
 .correct-feedback {justify-content:center;}
-.hint-tip {display:flex;align-items:flex-start;gap:.8rem;background:var(--mq-background-alt);border-radius:1rem;padding:1rem 1.25rem;color:var(--mq-text);width:100%;font-size:1.11rem;line-height:1.46;}
+.hint-tip {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:.8rem;background:var(--mq-background-alt);border-radius:1rem;padding:1rem 1.25rem;color:var(--mq-text);width:100%;font-size:1.11rem;line-height:1.46;}
 .hint-tip strong,.hint-tip>svg,.chosen-action svg {color:var(--mq-heading);flex:none;}
 .correct-feedback,.chosen-action {gap:.6rem;font-size:1.2rem;font-weight:800;min-height:2.875rem;}
 .exit-dialog,.story-dialog {padding:2.4rem 1.65rem 1.65rem;}

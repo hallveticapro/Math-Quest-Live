@@ -27,6 +27,10 @@ export type MathProblem = {
 };
 
 export type RichMathDisplay =
+  | { type: "rectangle"; length: number; width: number; perimeter?: boolean }
+  | { type: "prism"; length: number; width: number; height: number }
+  | { type: "point"; x: number; y: number }
+  | { type: "angle"; total: number; known: number[] }
   | {
       type: "fraction";
       numerator: number | string;

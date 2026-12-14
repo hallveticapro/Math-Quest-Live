@@ -352,12 +352,12 @@ function g5ExtremeProductSizeReasoning(): ProblemCore {
     ? "less than the starting number"
     : "greater than the starting number";
   return {
-    prompt: `Without calculating exactly, ${whole} is multiplied by ${numerator}/${denominator}. What will happen to the product?`,
+    prompt: `Without calculating exactly, ${whole} is multiplied by ${numerator}/${denominator}. How will the product compare with the starting number?`,
     correctAnswer: answer,
     wrongAnswers: [
       lessThanOne ? "greater than the starting number" : "less than the starting number",
       "equal to the starting number",
-      "always a whole number",
+      "there is not enough information",
       "always zero",
     ],
     hint: "Think about whether the fraction factor is less than 1, equal to 1, or greater than 1.",
@@ -385,6 +385,10 @@ function g5ExtremeVolumeTwoPrisms(): ProblemCore {
       answer + first.h,
       Math.max(1, answer - second.h),
     ].map((value) => unitAnswer(Math.abs(value), "cubic unit", "cubic units")),
+    richDisplay: [
+      { type: "prism", length: first.l, width: first.w, height: first.h },
+      { type: "prism", length: second.l, width: second.w, height: second.h },
+    ],
     hint: "Find the volume of each prism, then combine the volumes.",
     secondHint: "Use length × width × height for each box. Then add both results.",
   };

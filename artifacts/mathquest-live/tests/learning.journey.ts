@@ -24,13 +24,21 @@ test("keyboard users can open a hint, return to the answers and finish the same 
   }
   await page.setViewportSize({ width: 360, height: 740 });
   const hint = page.getByTestId("button-hint");
+  const diagram = page.getByRole("img", { name: "Each square is one square unit." });
+  await expect(diagram).toHaveCount(0);
   await hint.focus();
   await page.keyboard.press("Enter");
   await expect(hint).toBeFocused({ timeout: 1500 });
   await expect(hint).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("status").filter({ hasText: problem.hint })).toBeInViewport({ ratio: 0.9 });
+  await expect(diagram).toHaveCount(2);
+  const captions = problem.richDisplay?.flatMap(item =>
+    item.type === "rectangle" ? [`${item.length} by ${item.width}`] : []) ?? [];
+  expect(captions.length).toBe(2);
+  await expect(page.getByRole("figure")).toContainText(captions);
   await page.keyboard.press("Space");
   await expect(hint).toHaveAttribute("aria-expanded", "false");
+  await expect(diagram).toHaveCount(0);
   await page.keyboard.press("Shift+Tab");
   await expect(page.getByTestId("button-math-answer-3")).toBeFocused();
   for (const [index, answer] of problem.choices.entries()) {
