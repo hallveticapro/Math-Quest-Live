@@ -60,4 +60,3 @@ export async function solveGate(page: Page) {
   await answers.nth(mathSessions.get(page)!.answerIndex).click();
   await expect(answers).toHaveCount(0);
 }
-

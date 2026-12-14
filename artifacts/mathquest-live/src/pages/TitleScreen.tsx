@@ -104,44 +104,46 @@ export function TitleScreen({ onBegin, onQuickStart, muted, onMuteChange }: Titl
                   Choose a story, level and length.
                 </DialogDescription>
               </DialogHeader>
-              <fieldset>
-                <legend><Compass aria-hidden="true" /> Story World</legend>
-                <div className="quick-options quick-worlds">
-                  {QUICK_WORLDS.map(option => (
-                    <button key={option} className="mq-focus quick-option quick-world"
-                      aria-pressed={world === option}
-                      data-testid={`button-quick-world-${genreSlug(option)}`}
-                      onClick={() => { playClick(); setWorld(option); }}>
-                      <img alt="" src={option === SURPRISE_GENRE ? "/images/worlds/surprise.webp" : worldArt(option, "small")} />
-                      <strong>{option}</strong>
-                      {world === option && <Check aria-hidden="true" />}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend><Sparkles aria-hidden="true" /> Challenge Level</legend>
-                <ChallengeChoices level={level} onSelect={setLevel} prefix="quick-start" />
-              </fieldset>
-              <fieldset>
-                <legend><BookOpen aria-hidden="true" /> Quest Length</legend>
-                <div className="quick-options quick-length">
-                  {QUEST_LENGTH_OPTIONS.map(option => (
-                    <button key={option.id} className="mq-focus quick-option"
-                      aria-pressed={length === option.maxTurns}
-                      onClick={() => { playClick(); setLength(option.maxTurns); }}
-                      data-testid={`button-quick-start-length-${option.id}`}>
-                      <strong>{option.label.replace(" Quest", "")}</strong>
-                      <span>{option.maxTurns} challenges</span>
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <button className="mq-focus quest-action quest-action-gold"
-                onClick={() => onQuickStart(level, length, world)}
-                data-testid="button-randomize-hero-begin">
-                <Dices aria-hidden="true" /> Randomize Hero and Begin
-              </button>
+              <div className="dialog-scroll">
+                <fieldset>
+                  <legend><Compass aria-hidden="true" /> Story World</legend>
+                  <div className="quick-options quick-worlds">
+                    {QUICK_WORLDS.map(option => (
+                      <button key={option} className="mq-focus quick-option quick-world"
+                        aria-pressed={world === option}
+                        data-testid={`button-quick-world-${genreSlug(option)}`}
+                        onClick={() => { playClick(); setWorld(option); }}>
+                        <img alt="" src={option === SURPRISE_GENRE ? "/images/worlds/surprise.webp" : worldArt(option, "small")} />
+                        <strong>{option}</strong>
+                        {world === option && <Check aria-hidden="true" />}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend><Sparkles aria-hidden="true" /> Challenge Level</legend>
+                  <ChallengeChoices level={level} onSelect={setLevel} prefix="quick-start" />
+                </fieldset>
+                <fieldset>
+                  <legend><BookOpen aria-hidden="true" /> Quest Length</legend>
+                  <div className="quick-options quick-length">
+                    {QUEST_LENGTH_OPTIONS.map(option => (
+                      <button key={option.id} className="mq-focus quick-option"
+                        aria-pressed={length === option.maxTurns}
+                        onClick={() => { playClick(); setLength(option.maxTurns); }}
+                        data-testid={`button-quick-start-length-${option.id}`}>
+                        <strong>{option.label.replace(" Quest", "")}</strong>
+                        <span>{option.maxTurns} challenges</span>
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <button className="mq-focus quest-action quest-action-gold"
+                  onClick={() => onQuickStart(level, length, world)}
+                  data-testid="button-randomize-hero-begin">
+                  <Dices aria-hidden="true" /> Randomize Hero and Begin
+                </button>
+              </div>
             </DialogContent>
           </Dialog>
         </div>

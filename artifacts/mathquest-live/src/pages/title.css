@@ -129,7 +129,7 @@
   padding: .78rem .9rem;
 }
 .quick-option strong { font-weight: 850; font-size: 1.05rem; }
-.quick-option span { color: var(--mq-text-muted); font-size: .875rem; }
+.quick-option span { color: var(--mq-text-muted); font-size: .875rem; text-wrap:balance; }
 .quick-option svg { position: absolute; width: 1.1rem; right: .55rem; top: .6rem; }
 .quick-option:hover { border-color: var(--mq-secondary); }
 .quick-option[aria-pressed="true"] {
@@ -249,12 +249,17 @@
   .quick-dialog legend {margin-bottom:.36rem;}
 }
 @media(max-height:690px) {
-  .quick-dialog {gap:.62rem;}
+  .quick-dialog {gap:.62rem;padding-block:.95rem 1rem;}
   .quick-dialog .quest-action {min-height:2.95rem;}
   .quick-dialog .quick-world img {height:2.9rem;}
-  .quick-dialog .quick-option:not(.quick-world) {padding-block:.42rem;}
+  .quick-dialog .quick-option:not(.quick-world) {padding-block:.34rem;}
 }
-.quick-option:focus-visible, .pick-option:focus-visible {
+@media (max-width: 390px) and (max-height: 630px) {
+  .dialog-panel.quick-dialog {max-height:calc(100dvh - 1rem);gap:.45rem;padding-bottom:.75rem;}
+  .quick-dialog .quick-world img {height:2.4rem;}
+  .quick-world strong {padding-block:.34rem;}
+}
+.quick-option:focus-visible {
   outline: 3px solid var(--mq-secondary);
   outline-offset: 2px;
   box-shadow: none;

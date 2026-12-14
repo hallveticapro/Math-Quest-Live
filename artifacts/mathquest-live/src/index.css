@@ -119,7 +119,7 @@
   }
   .dialog-panel[data-state="closed"] { animation: dialog-out 150ms ease-in; }
   .dialog-heading { display: flex; flex-direction: column; gap: .375rem; }
-  .dialog-heading h2 { font-size: 1.875rem; letter-spacing: -.025em; }
+  .dialog-heading h2 { font-size: clamp(1.4rem, 7vw, 1.875rem); text-wrap: balance; letter-spacing: -.025em; }
   .story-dialog h2 { font-size: 1.5rem; }
   .quick-dialog h2 { display: flex; align-items: center; gap: .5rem; }
 }
@@ -293,7 +293,8 @@ button:not(:disabled,[aria-disabled="true"]), input[type="range"] { cursor: poin
   box-shadow: inset 0 1px 0 #ffffff1f, 0 24px 80px #020c2cb3;
   scrollbar-color: var(--mq-border) transparent;
 }
-.dialog-heading { padding-right: 2.5rem; text-align: left; }
+.dialog-heading { padding-right: 3.15rem; text-align: left; }
+.dialog-panel:has(> .dialog-scroll) .dialog-heading p { margin-right: -2.5rem; text-wrap: balance; }
 .dialog-heading p { color: var(--mq-text-muted); line-height: 1.5; font-size: .98rem; }
 .dialog-close {
   position: absolute;
@@ -302,3 +303,32 @@ button:not(:disabled,[aria-disabled="true"]), input[type="range"] { cursor: poin
 }
 .dialog-close svg { width: 1.2rem; height: 1.2rem; }
 .dialog-close:focus-visible { outline: 3px solid var(--mq-heading); outline-offset: 2px; }
+
+.dialog-panel:has(> .dialog-scroll) {
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: clip;
+}
+
+.dialog-scroll {
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: inherit;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: -.6rem;
+  padding: .6rem;
+  scroll-padding-block: .6rem;
+  scrollbar-width: thin;
+}
+
+.dialog-scroll:focus-visible {
+  outline-offset: -2px;
+  border-radius: .75rem;
+}
+
+@media (max-height: 420px) {
+  .dialog-panel:has(> .dialog-scroll) { padding-block: .95rem; gap: 1.1rem; }
+  .dialog-panel .dialog-heading h2 { font-size: 1.4rem; }
+  .dialog-panel .dialog-heading p { font-size: .9rem; }
+}

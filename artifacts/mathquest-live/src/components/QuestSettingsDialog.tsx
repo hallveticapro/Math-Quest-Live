@@ -45,25 +45,27 @@ export function QuestSettingsDialog({
           <DialogTitle>Quest Settings</DialogTitle>
           <DialogDescription>These settings reset when you refresh the page.</DialogDescription>
         </DialogHeader>
-        <div className="audio-controls">
-          <AudioControl icon={Music} name="Background Music" volumeLabel="Background music volume"
-            enabled={backgroundMusicEnabled && hasMusic} volume={backgroundMusicVolume} disabled={!hasMusic}
-            onToggle={onBackgroundMusicEnabledChange} onVolume={onBackgroundMusicVolumeChange} />
-          <AudioControl icon={Volume2} name="Navigation Sound Effects" volumeLabel="Sound effects volume"
-            enabled={soundEffectsEnabled} volume={soundEffectsVolume}
-            onToggle={onSoundEffectsEnabledChange} onVolume={onSoundEffectsVolumeChange} />
+        <div className="dialog-scroll">
+          <div className="audio-controls">
+            <AudioControl icon={Music} name="Background Music" volumeLabel="Background music volume"
+              enabled={backgroundMusicEnabled && hasMusic} volume={backgroundMusicVolume} disabled={!hasMusic}
+              onToggle={onBackgroundMusicEnabledChange} onVolume={onBackgroundMusicVolumeChange} />
+            <AudioControl icon={Volume2} name="Navigation Sound Effects" volumeLabel="Sound effects volume"
+              enabled={soundEffectsEnabled} volume={soundEffectsVolume}
+              onToggle={onSoundEffectsEnabledChange} onVolume={onSoundEffectsVolumeChange} />
+          </div>
+          {!audioOnly && <>
+            <fieldset>
+              <legend>Challenge Level</legend>
+              {isMathActive && <p className="settings-note">Changes apply after this question.</p>}
+              <ChallengeChoices level={difficulty} onSelect={onDifficultyChange} prefix="settings-difficulty" />
+            </fieldset>
+            <fieldset>
+              <legend>Color Scheme</legend>
+              <ColorChoices selected={colorSchemeId} onSelect={onColorSchemeChange} />
+            </fieldset>
+          </>}
         </div>
-        {!audioOnly && <>
-          <fieldset>
-            <legend>Challenge Level</legend>
-            {isMathActive && <p className="settings-note">Changes apply after this question.</p>}
-            <ChallengeChoices level={difficulty} onSelect={onDifficultyChange} prefix="settings-difficulty" />
-          </fieldset>
-          <fieldset>
-            <legend>Color Scheme</legend>
-            <ColorChoices selected={colorSchemeId} onSelect={onColorSchemeChange} />
-          </fieldset>
-        </>}
       </DialogContent>
     </Dialog>
   );
