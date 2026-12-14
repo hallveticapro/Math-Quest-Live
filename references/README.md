@@ -1,6 +1,6 @@
 # References
 
-This directory is the home for project planning and reference Markdown files.
+Start with the [verification record](VERIFICATION.md), [asset notes](ASSETS.md), [benchmark inventory](CURRENT_BEST_BENCHMARK_USAGE.md) or [improvement log](IMPROVEMENTS.tsv).
 
 Use it for:
 

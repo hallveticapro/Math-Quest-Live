@@ -2,13 +2,13 @@
 
 ## Overview
 
-MathQuest Live is a classroom-safe AI math adventure game for elementary students: where math practice becomes an adventure. Students choose from preset hero and story options, solve code-generated math challenges, and advance through short AI-written adventure scenes.
+MathQuest Live is a choose-your-path math game for grades 3–5. Pick a hero, explore an illustrated world and solve a math problem to turn each page. All 26 worlds work without an API key. The game generates and checks the math in code, even when a teacher enables optional AI stories or images.
 
-The MVP does not require student accounts, login, a database, saved progress, rosters, or stored student data. Game state lives in browser memory and resets on refresh.
+**Quick Start** lets you choose a story, level and length, then rolls a hero for you. **Begin Quest** opens the Chronicler, where you can choose your hero, world and colors. Use the arrow keys to move between options, Home or End to jump to either end of a list and Tab to reach navigation.
 
-Students begin with a step-by-step Chronicler setup flow instead of a single form. During setup they choose preset hero details, challenge level, quest length, quest genre, and a session-only color scheme. Color schemes preview live while students choose them and remain active through the current game session. They affect visual appearance only; they do not affect difficulty, standards alignment, math content, AI safety rules, story outcome, or saved data. Refreshing the page resets the MVP session.
+During a challenge, open **Story** to revisit your choice. You can ask for hints, listen to the question or try a different answer. At the end, open **Skills Practiced** to see what you worked on or **My Storybook** to read your chapters, choices and ending together.
 
-Core features include preset-only student choices, deterministic app-generated math, Florida B.E.S.T. standards-band challenge levels, skill-specific hints, repeated-question prevention within a quest, session-only color themes, browser-native story read-aloud, genre-based story starts, optional backend-only AI images, and a Quick Start path for faster launch.
+Students choose from presets. There are no accounts, ads, analytics, rosters or saved student records. Refreshing the page clears the adventure, storybook, color scheme and audio preferences. Read the book before starting another quest.
 
 Made for educators with love by Andrew Hall ❤️
 
@@ -26,6 +26,7 @@ Made for educators with love by Andrew Hall ❤️
 
 - [Quest Lengths](#quest-lengths)
 - [Quest Genres](#quest-genres)
+- [Winter Stories](#winter-stories)
 - [Environment Variables](#environment-variables)
 - [Local Development](#local-development)
 - [Developer And Codex Notes](#developer-and-codex-notes)
@@ -47,21 +48,30 @@ Quest length is measured by successful math-gated story chapters, not setup, int
 - `Standard Quest` - 12 math-gated chapters.
 - `Full Quest` - 16 math-gated chapters.
 
-The game screen shows visible progress as `Math Challenges: solved / total`. Progress advances only after a correct math answer moves the story forward.
+The Math Challenges bar counts correct answers. Wrong answers, hints and reopening a page leave the count unchanged.
 
 ## Quest Genres
 
-The Chronicler setup asks students what kind of quest they want instead of asking for an exact starting location. `Surprise Me!` picks one safe concrete genre for that session and keeps it consistent for the opening, episode plan, story continuation, image prompts, and fallbacks.
+Choose a world in the Chronicler or select **Surprise Me!** to draw from the 24 classic worlds. The game uses that choice for the opening, later chapters, illustrations and ending. Both seasonal worlds require an explicit choice.
 
 Current genre options include fantasy, space adventure, mystery, pirate adventure, jungle adventure, underwater adventure, sky islands, clockwork/invention, ancient ruins, friendly-spooky mystery, tiny world, magical school, snack escape, crystal caverns, clockwork city, jungle ruins, undersea kingdom, moon base mystery, enchanted library, candy kingdom, dinosaur valley, miniature backyard quest, rainbow railway, and pop band quest. Friendly-spooky content is kept playful and non-horror.
 
+## Winter Stories
+
+Open **Quick Start** or choose a world in the Chronicler. Both stories are available all year at every level and length. From November through February, **Winter Stories** on the title screen opens Quick Start with Winter Lights selected. You can switch to Christmas Express there.
+
+| Adventure | The built-in story | Badge |
+| --- | --- | --- |
+| Winter Lights | Listen with a fox, tune the village ice chimes and teach the northern lights a song. This winter story has no holiday theme. | Aurora Conductor |
+| Christmas Express | Ride with a robin conductor, collect handmade ornaments and help neighbors light their Christmas tree. | Christmas Star Keeper |
+
+Each story has its own illustrations, score and finishing music. A Quick Quest reaches the ending in eight chapters. Longer quests add encounters along the way. Each choice changes what happens on the next page.
+
 ## Environment Variables
 
-Required:
+You can run the game with no environment file. To enable optional services or change server settings, configure the following variables on the server.
 
-- `OPENAI_API_KEY` - Server-side OpenAI API key used by the Express backend for normal AI gameplay and optional images. Keep this secret. Never put it in frontend code and never commit it. The server can still boot and serve health/static diagnostics without this key, but story/image requests will use safe fallback behavior instead of AI output.
-
-Optional:
+- `OPENAI_API_KEY` enables server-side OpenAI stories. Generated images also require `ENABLE_IMAGE_GENERATION=true` and an enabled image mode. Leave the key blank for the built-in stories and art. Never add a key to frontend code or commit it.
 
 - `BIND_HOST` controls the listening interface. Leave it unset for container publishing. Set it to `127.0.0.1` to listen only on IPv4 loopback.
 - `OPENAI_MODEL` - Story model used by the backend. Defaults to `gpt-4.1-mini`.
@@ -78,14 +88,14 @@ Optional:
 - `MAX_EPISODE_PLANS` - Maximum number of temporary in-memory episode plans. Defaults to `300`.
 - `MAX_IMAGE_JOBS` - Maximum number of temporary in-memory image generation jobs. Defaults to `120`.
 - `MAX_STORED_IMAGES` - Maximum number of temporary generated images kept in memory. Defaults to `120`; oldest images are pruned when capacity is reached.
-- `PORT` - Port used by the production Express server. Defaults to `3000`.
+- `PORT` - Express port. Defaults to `3000` in production and `8080` during development.
 - `NODE_ENV` - Use `production` for Docker/Unraid production serving.
 - `STATIC_DIR` - Directory containing the built frontend files. Docker sets this to `/app/public`.
 - `FRONTEND_PORT` - Vite dev server port. Defaults to `18567`.
 - `HOST` - Vite dev server host. Defaults to `127.0.0.1`.
 - `VITE_ALLOWED_HOSTS` - Optional comma-separated hostnames allowed by the Vite dev/preview server. Defaults to `localhost`, `127.0.0.1`, `::1`, and the configured `HOST`. Set to `*` only for deliberate tunnel/LAN testing.
 - `BASE_PATH` - Vite base path. Defaults to `/`.
-- `API_PROXY_TARGET` - Vite dev proxy target for `/api`. Defaults to `http://localhost:8080`.
+- `API_PROXY_TARGET` - Override the Vite development proxy for `/api`. It follows `PORT` and defaults to `http://localhost:8080`.
 - `ENABLE_IMAGE_GENERATION` - Enables backend-only generated illustrations when set to `true`. Defaults to `false`.
 - `IMAGE_MODE` - Image generation mode. Valid values are `off`, `cover`, `cover_outro`, `milestones`, and `every_scene`. Defaults to `cover_outro`.
 - `IMAGE_PROVIDER` - Image provider. Defaults to `openai`. Unsupported providers log a warning and disable images.
@@ -93,40 +103,19 @@ Optional:
 - `IMAGE_QUALITY` - Image quality. Valid values are `low`, `medium`, and `high`. Defaults to `medium`.
 - `IMAGE_SIZE` - Generated image size. Defaults to `1024x1024`.
 - `IMAGE_STYLE` - Image prompt style. Defaults to `cartoon-fantasy`.
-- `IMAGE_TIMEOUT_MS` - Maximum time backend image jobs will wait before giving up. Defaults to `30000`; intro/cover and ending/outro scene responses wait for their images up to this timeout before continuing without one.
+- `IMAGE_TIMEOUT_MS` - Maximum time backend image jobs will wait before giving up. Defaults to `30000`; intro/cover and ending/outro scene responses wait for their images up to this timeout. Docker Compose defaults to `45000` when you do not supply a value. The sample file sets `30000`.
 - `IMAGE_STORAGE_MODE` - Temporary image storage mode. Currently `memory`.
-
-Copy `.env.example` to `.env` for local use and fill in your real key:
-
-```sh
-cp .env.example .env
-```
-
-Do not commit `.env`.
 
 ## Local Development
 
-This repository is a pnpm workspace. `npm install` is intentionally not the dependency installer for this project.
+Use Node.js 22.13+ or 24 and the pnpm release pinned in `package.json`. Run these commands from the workspace root.
 
 ```sh
-# Do not use this for this pnpm workspace:
-npm install
-
-# Use this instead:
 pnpm install --frozen-lockfile
-```
-
-Start both frontend and backend from the repo root:
-
-```sh
 npm run dev
 ```
 
-Open:
-
-```text
-http://localhost:18567
-```
+Open [localhost:18567](http://localhost:18567). The root dev command loads a local `.env` if one exists. For custom settings, copy `.env.example` to `.env` only if you have no existing file. Exported variables take precedence. Keep `.env` private.
 
 Run each side separately if needed:
 
@@ -172,27 +161,15 @@ Generated API files live in `lib/api-client-react/src/generated/` and `lib/api-z
 pnpm --filter @workspace/api-spec run codegen
 ```
 
-Future Codex sessions should preserve the MVP constraints: no student accounts, no database-backed student state, no analytics, no freeform student story input, backend-only OpenAI calls, and code-generated math only.
+See the [regression map and local measurements](references/VERIFICATION.md), [asset credits](references/ASSETS.md) and [improvement log](references/IMPROVEMENTS.tsv).
 
 ## Frontend Audio
 
-Background music files live in:
+Use the speaker button to mute before starting. Quest Settings has separate music and effects controls. Fresh sessions start with music at 50% and effects at 65%. Music begins after a user gesture when the browser permits playback. The seasonal scores play first in their worlds, then the general playlist shuffles.
 
-```text
-artifacts/mathquest-live/src/assets/music/
-```
+Where the browser supports the Web Speech API, use **Read Story**, **Read Math**, **Read Hint** or **Read Page**. Music and sound effects soften during narration. Changing pages or leaving the activity stops speech. The game sends no text to an application speech service. Voice availability and processing depend on the browser and device.
 
-To add more quest music later, drop `.mp3` files into that folder and rebuild the app. The frontend discovers all MP3 files in that folder at build time with Vite, so there is no manually maintained music manifest.
-
-Audio settings are session-only and reset on refresh:
-
-- Background music defaults to on.
-- Background music volume defaults to 50%.
-- Navigation sound effects default to on.
-
-Music starts only after a user interaction unlocks browser audio. Tracks rotate through a shuffled playlist, avoid immediate repeats when multiple tracks exist, fade in/out, and transition smoothly between songs. If the music folder is empty, gameplay continues without background music.
-
-Story scenes include a browser-native `Read Story` button when speech synthesis is supported. It reads only the current story text, uses the browser Web Speech API, and stops when the student stops it, moves into a math challenge, changes scenes, or leaves the game screen.
+Put general MP3s in `artifacts/mathquest-live/src/assets/music/`. To associate a track with a seasonal world, use its exact name in the `seasonal/` subfolder. Vite discovers tracks at build time. See [asset notes and audio levels](references/ASSETS.md).
 
 ## Challenge Levels And Florida B.E.S.T. Alignment
 
@@ -251,9 +228,9 @@ MAX_IMAGE_JOBS=120
 MAX_STORED_IMAGES=120
 ```
 
-When a request limit or pending-turn limit is reached, the API returns a friendly `429` response asking the user to wait briefly. When temporary in-memory capacity is reached, the API returns a friendly `503` response or skips optional image generation without blocking gameplay.
+The API reports rate and pending limits with `429`. A full temporary store can return `503` or skip optional art. The browser switches to its built-in story for the rest of a quest on a rate limit or after a failed direct recovery request. If a page is taking a long time, **Use built-in story** becomes available after nine seconds. The student keeps the current hero, solved count and choices. A fresh load still requires the app to be reachable. Images that have not loaded may be unavailable without a connection.
 
-For public deployments, set `CORS_ORIGIN` to the exact frontend origin rather than `*`. If the API is behind a reverse proxy, set `TRUST_PROXY` to the appropriate Express trust-proxy value so rate-limit buckets use the intended client IP.
+For public deployments set `CORS_ORIGIN` to the exact frontend origin. Configure `TRUST_PROXY` for the actual reverse proxy path so clients cannot choose their own rate-limit identity. Limits and temporary stores are local to each server process.
 
 ## Optional AI Image Generation
 
@@ -277,7 +254,7 @@ Image modes:
 - `milestones` - Generate intro, every second story turn, and ending images.
 - `every_scene` - Attempt an image for each generated scene and ending.
 
-Images can increase cost and latency. `every_scene` should be used cautiously. Cover and outro images wait up to `IMAGE_TIMEOUT_MS` to finish before those scenes appear; regular in-story images stay non-blocking, so story text returns first and eligible images appear later if they finish in time. Image generation failure, rate limits, timeouts, or unsupported providers do not stop gameplay; the app continues with the story text and math challenge.
+Images can increase cost and latency. `every_scene` should be used cautiously. Cover and outro images wait up to `IMAGE_TIMEOUT_MS` to finish before those scenes appear; regular in-story images stay non-blocking, so story text returns first and eligible images appear later if they finish in time. Image generation failure, rate limits, timeouts, or unsupported providers do not stop gameplay; the app continues with built-in artwork, story text and the math challenge.
 
 After the intro, the app starts preparing the next scene as soon as the student chooses an action. The student solves the required math challenge while the backend generates the next story text and any eligible image. The prepared scene is only revealed after a correct math answer, so the math gate remains required.
 
@@ -291,12 +268,12 @@ npm run validate:images
 
 Manual image checks:
 
-- `ENABLE_IMAGE_GENERATION=false`: gameplay should behave like the text-only app.
+- `ENABLE_IMAGE_GENERATION=false`: the game should show built-in illustrations without requesting generated art.
 - `ENABLE_IMAGE_GENERATION=true` and `IMAGE_MODE=cover`: intro image only.
 - `ENABLE_IMAGE_GENERATION=true` and `IMAGE_MODE=cover_outro`: intro and ending images only.
 - `ENABLE_IMAGE_GENERATION=true` and `IMAGE_MODE=milestones`: intro, every second story turn, and ending images.
 - `ENABLE_IMAGE_GENERATION=true` and `IMAGE_MODE=every_scene`: images attempted for each scene.
-- Invalid `IMAGE_PROVIDER`: server logs a warning and gameplay continues without images.
+- Invalid `IMAGE_PROVIDER`: server logs a warning and gameplay continues with built-in art.
 - Provider failure or timeout: gameplay continues without showing technical errors to students.
 - Confirm `OPENAI_API_KEY` appears only in backend environment configuration, not frontend code.
 
@@ -308,7 +285,7 @@ Build everything:
 npm run build
 ```
 
-Start the production Express server after building:
+Start Express after building. The production command uses the process environment. Export custom server settings first.
 
 ```sh
 npm start
@@ -320,15 +297,11 @@ Production Express serves:
 - Built frontend static files from `artifacts/mathquest-live/dist/public` by default when started from the repo root.
 - `index.html` fallback for non-API routes so client-side routing can work.
 
+The server negotiates Brotli or gzip for precompressed bundles, sets immutable caching for fingerprinted assets, revalidates public files and keeps API responses out of shared caches.
+
 ## Docker Local Testing
 
-Create a local `.env` first:
-
-```sh
-cp .env.example .env
-```
-
-Set `OPENAI_API_KEY` in `.env`, then run:
+Compose runs the built-in game without a key. It also reads optional settings from a local `.env`.
 
 ```sh
 docker compose up --build
@@ -344,7 +317,7 @@ Equivalent Docker commands:
 
 ```sh
 docker build -t mathquest-live .
-docker run --env-file .env -p 3000:3000 mathquest-live
+docker run --rm -p 127.0.0.1:3000:3000 mathquest-live
 ```
 
 ## GitHub Actions Image Build
@@ -387,7 +360,7 @@ ghcr.io/YOUR_GITHUB_USERNAME_OR_ORG/YOUR_REPO_NAME:latest
    - Host port: `3000`
    - Container port: `3000`
 6. Add environment variables:
-   - `OPENAI_API_KEY=your_real_openai_api_key`
+   - Leave `OPENAI_API_KEY` empty for built-in adventures. Set it securely only if enabling OpenAI.
    - `PORT=3000`
    - `NODE_ENV=production`
    - `OPENAI_MODEL=gpt-4.1-mini`
@@ -458,6 +431,6 @@ Do not hardcode domain names in the app.
 
 - Do not expose `OPENAI_API_KEY` to frontend code.
 - Do not commit `.env`.
-- Do not store student personal data in the MVP.
+- Do not store student personal data.
 - Keep the app behind NGINX Proxy Manager, Cloudflare, or equivalent controls if exposing it publicly.
 - Consider authentication later only if adding saved progress, rosters, admin settings, or other persistent management features.

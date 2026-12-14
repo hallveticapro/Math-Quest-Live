@@ -1,3 +1,4 @@
+2026-12-14: Added Winter Lights, Christmas Express, illustrated storybooks, visual math hints and connection recovery.
 2026-06-11: Let intro and outro image waits use IMAGE_TIMEOUT_MS instead of a fixed 30-second cap.
 2026-06-08: Capped blocking intro and outro image waits at 30 seconds.
 2026-06-07: Removed stale completed review docs and trimmed AGENTS guidance.
