@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 
 import {
@@ -29,6 +28,7 @@ import {
   setSoundEffectsEnabled,
 } from "./lib/sounds";
 import { backgroundMusicManager } from "./lib/musicManager";
+import { QuestRequests } from "./lib/questRequests";
 
 import { TitleScreen } from "./pages/TitleScreen";
 import { SetupScreen } from "./pages/SetupScreen";
@@ -116,18 +116,18 @@ function GameApp() {
     useRef<Promise<PrepareGameStepResponse | null> | null>(null);
   const pendingStartRef = useRef<{
     key: string;
+    requests: QuestRequests;
     promise: Promise<StoryTurnResponse | null>;
   } | null>(null);
   const usedProblemSignaturesRef = useRef<Set<string>>(new Set());
   const usedProblemVarietyGroupsRef = useRef<Set<string>>(new Set());
   const recentProblemDomainsRef = useRef<string[]>([]);
   const lastQuickStartRef = useRef<QuickStartSession | null>(null);
-  const quickStartLockRef = useRef(false);
   const startLockRef = useRef(false);
   const actionLockRef = useRef(false);
   const mathAnswerLockRef = useRef(false);
-  const sessionVersionRef = useRef(0);
-  const [isQuickStarting, setIsQuickStarting] = useState(false);
+  const questRequestsRef = useRef<QuestRequests | null>(null);
+  const [muted, setMuted] = useState(false);
   const [backgroundMusicEnabled, setBackgroundMusicEnabled] = useState(true);
   const [backgroundMusicVolume, setBackgroundMusicVolume] = useState(0.5);
   const [soundEffectsEnabled, setSoundEffectsEnabledState] = useState(true);
@@ -138,16 +138,30 @@ function GameApp() {
   }, [state.colorSchemeId]);
 
   useEffect(() => {
-    backgroundMusicManager.setEnabled(backgroundMusicEnabled);
-  }, [backgroundMusicEnabled]);
+    backgroundMusicManager.setEnabled(backgroundMusicEnabled && !muted);
+  }, [backgroundMusicEnabled, muted]);
 
   useEffect(() => {
     backgroundMusicManager.setVolume(backgroundMusicVolume);
   }, [backgroundMusicVolume]);
 
   useEffect(() => {
-    setSoundEffectsEnabled(soundEffectsEnabled);
-  }, [soundEffectsEnabled]);
+    setSoundEffectsEnabled(soundEffectsEnabled && !muted);
+  }, [soundEffectsEnabled, muted]);
+
+  useEffect(() => () => questRequestsRef.current?.cancel(), []);
+
+  const replaceQuestRequests = () => {
+    questRequestsRef.current?.cancel();
+    const requests = new QuestRequests();
+    questRequestsRef.current = requests;
+    pendingPreparationRef.current = null;
+    pendingStartRef.current = null;
+    return requests;
+  };
+
+  const isCurrentQuest = (requests: QuestRequests) =>
+    questRequestsRef.current === requests && !requests.cancelled;
 
   const getStartKey = (
     hero: Hero,
@@ -165,14 +179,13 @@ function GameApp() {
     const key = getStartKey(hero, difficulty, adventureSeed, maxTurns);
     if (pendingStartRef.current?.key === key) return;
 
+    const requests = replaceQuestRequests();
     pendingStartRef.current = {
       key,
-      promise: startGame({ hero, difficulty, adventureSeed, maxTurns }).catch(
+      requests,
+      promise: requests.run(signal => startGame({ hero, difficulty, adventureSeed, maxTurns }, { signal })).catch(
         (err: unknown) => {
-          console.warn(
-            "Prepared intro failed; falling back to reveal-time start.",
-            err,
-          );
+          if (!requests.cancelled) console.warn("Prepared intro failed; falling back to reveal-time start.", err);
           return null;
         },
       ),
@@ -240,8 +253,10 @@ function GameApp() {
     startLockRef.current = true;
     actionLockRef.current = false;
     mathAnswerLockRef.current = false;
-    sessionVersionRef.current += 1;
-    const sessionVersion = sessionVersionRef.current;
+    const key = getStartKey(hero, difficulty, adventureSeed, maxTurns);
+    const pendingStart = pendingStartRef.current?.key === key ? pendingStartRef.current : null;
+    const requests = pendingStart?.requests ?? replaceQuestRequests();
+    pendingStartRef.current = null;
     playTransition();
     usedProblemSignaturesRef.current = new Set();
     usedProblemVarietyGroupsRef.current = new Set();
@@ -275,21 +290,18 @@ function GameApp() {
       screen: "game",
     }));
 
-    const key = getStartKey(hero, difficulty, adventureSeed, maxTurns);
-    const preparedStart =
-      pendingStartRef.current?.key === key
-        ? pendingStartRef.current.promise
-        : startGame({ hero, difficulty, adventureSeed, maxTurns });
-    pendingStartRef.current = null;
+    const preparedStart = pendingStart?.promise ?? requests.run(signal =>
+      startGame({ hero, difficulty, adventureSeed, maxTurns }, { signal }),
+    );
 
     preparedStart
       .then(async (res) => {
-        if (sessionVersion !== sessionVersionRef.current) return;
+        if (!isCurrentQuest(requests)) return;
         const startResult =
           res ??
-          (await startGame({ hero, difficulty, adventureSeed, maxTurns }));
+          (await requests.run(signal => startGame({ hero, difficulty, adventureSeed, maxTurns }, { signal })));
 
-        if (sessionVersion !== sessionVersionRef.current) return;
+        if (!isCurrentQuest(requests)) return;
         setState((s) => ({
           ...s,
           isLoading: false,
@@ -307,7 +319,7 @@ function GameApp() {
         }));
       })
       .catch(() => {
-        if (sessionVersion !== sessionVersionRef.current) return;
+        if (!isCurrentQuest(requests)) return;
         toast({
           variant: "destructive",
           title: "Connection fading...",
@@ -330,18 +342,14 @@ function GameApp() {
         }));
       })
       .finally(() => {
-        if (sessionVersion === sessionVersionRef.current) {
+        if (isCurrentQuest(requests)) {
           startLockRef.current = false;
         }
       });
   };
 
   const handleQuickStart = (difficulty: string, maxTurns: number) => {
-    if (quickStartLockRef.current) return;
-
-    quickStartLockRef.current = true;
-    backgroundMusicManager.unlock();
-    setIsQuickStarting(true);
+    if (startLockRef.current) return;
     const session = buildQuickStartSession(
       difficulty,
       maxTurns,
@@ -350,17 +358,7 @@ function GameApp() {
     lastQuickStartRef.current = session;
     applyColorScheme(session.colorSchemeId);
 
-    window.setTimeout(() => {
-      handleStart(
-        session.hero,
-        session.difficulty,
-        session.adventureSeed,
-        session.maxTurns,
-        session.colorSchemeId,
-      );
-      setIsQuickStarting(false);
-      quickStartLockRef.current = false;
-    }, 650);
+    handleStart(session.hero, session.difficulty, session.adventureSeed, session.maxTurns, session.colorSchemeId);
   };
 
   const handleChoiceSelect = (choiceId: string, choiceLabel: string) => {
@@ -372,11 +370,13 @@ function GameApp() {
       return;
     }
 
+    const requests = questRequestsRef.current;
+    if (!requests || !isCurrentQuest(requests)) return;
     actionLockRef.current = true;
     playClick();
     const isEnding = state.turn >= state.maxTurns;
     const mathProblem = generateSessionMathProblem(state.difficulty);
-    pendingPreparationRef.current = prepareGameStep({
+    pendingPreparationRef.current = requests.run(signal => prepareGameStep({
       kind: isEnding ? PrepareGameStepBodyKind.ending : PrepareGameStepBodyKind.turn,
       hero: state.hero,
       difficulty: state.difficulty,
@@ -389,11 +389,8 @@ function GameApp() {
       chosenAction: choiceLabel,
       mathSolved: isEnding ? state.mathSolved + 1 : undefined,
       lastMathSkill: buildSafeMathSkillMetadata(mathProblem),
-    }).catch((err: unknown) => {
-      console.warn(
-        "Prepared turn failed; falling back to reveal-time generation.",
-        err,
-      );
+    }, { signal }), 15_000).catch((err: unknown) => {
+      if (!requests.cancelled) console.warn("Prepared turn failed; falling back to reveal-time generation.", err);
       return null;
     });
 
@@ -413,7 +410,11 @@ function GameApp() {
   };
 
   const handleBackgroundMusicEnabledChange = (enabled: boolean) => {
-    if (enabled) backgroundMusicManager.unlock();
+    if (enabled) {
+      if (muted) setSoundEffectsEnabledState(false);
+      setMuted(false);
+      backgroundMusicManager.unlock();
+    }
     setBackgroundMusicEnabled(enabled);
   };
 
@@ -422,6 +423,10 @@ function GameApp() {
   };
 
   const handleSoundEffectsEnabledChange = (enabled: boolean) => {
+    if (enabled) {
+      if (muted) setBackgroundMusicEnabled(false);
+      setMuted(false);
+    }
     setSoundEffectsEnabledState(enabled);
   };
 
@@ -432,9 +437,9 @@ function GameApp() {
       isMathActive={Boolean(state.currentMathProblem)}
       onColorSchemeChange={handleColorSchemeChange}
       onDifficultyChange={handleDifficultyChange}
-      backgroundMusicEnabled={backgroundMusicEnabled}
+      backgroundMusicEnabled={backgroundMusicEnabled && !muted}
       backgroundMusicVolume={backgroundMusicVolume}
-      soundEffectsEnabled={soundEffectsEnabled}
+      soundEffectsEnabled={soundEffectsEnabled && !muted}
       onBackgroundMusicEnabledChange={handleBackgroundMusicEnabledChange}
       onBackgroundMusicVolumeChange={handleBackgroundMusicVolumeChange}
       onSoundEffectsEnabledChange={handleSoundEffectsEnabledChange}
@@ -445,38 +450,22 @@ function GameApp() {
   );
 
   const revealEnding = async (newMathSolved: number) => {
-    const sessionVersion = sessionVersionRef.current;
+    const requests = questRequestsRef.current;
+    if (!requests || !isCurrentQuest(requests)) return;
+    const preparation = pendingPreparationRef.current;
+    pendingPreparationRef.current = null;
+    let result: EndingResponse;
     try {
-      const prepared = await pendingPreparationRef.current;
-      pendingPreparationRef.current = null;
-      if (!prepared || prepared.kind !== "ending") {
-        throw new Error("Prepared ending unavailable");
-      }
-
-      const resolved = await resolvePreparedGameStep({ pendingId: prepared.pendingId });
-      if (resolved.kind !== "ending") {
-        throw new Error("Prepared response did not contain an ending");
-      }
-
-      const res = resolved.data;
-      if (sessionVersion !== sessionVersionRef.current) return;
-      setState((s) => ({
-        ...s,
-        isLoading: false,
-        screen: "ending",
-        endingTitle: res.endingTitle,
-        endingText: res.endingText,
-        illustration: res.image ?? null,
-        badge: res.badge,
-        storyHistory: appendStoryHistory(
-          historyWithChosenAction(s.storyHistory, s.chosenAction),
-          `Ending: ${res.endingTitle}\n${res.endingText}`,
-        ),
-        practicedSkills: s.practicedSkills,
-      }));
+      const prepared = await preparation;
+      if (!isCurrentQuest(requests)) return;
+      if (!prepared || prepared.kind !== "ending") throw new Error("Prepared ending unavailable");
+      const resolved = await requests.run(signal => resolvePreparedGameStep({ pendingId: prepared.pendingId }, { signal }));
+      if (resolved.kind !== "ending") throw new Error("Prepared response did not contain an ending");
+      result = resolved.data;
     } catch {
+      if (!isCurrentQuest(requests)) return;
       try {
-        const res = await getEnding({
+        result = await requests.run(signal => getEnding({
           hero: state.hero,
           difficulty: state.difficulty,
           adventureSeed: state.adventureSeed,
@@ -484,87 +473,55 @@ function GameApp() {
           maxTurns: state.maxTurns,
           episodeId: state.episodeId ?? undefined,
           storySummary: state.storySummary,
-          storyHistory: historyWithChosenAction(
-            state.storyHistory,
-            state.chosenAction,
-          ),
+          storyHistory: historyWithChosenAction(state.storyHistory, state.chosenAction),
           mathSolved: newMathSolved,
-        });
-        if (sessionVersion !== sessionVersionRef.current) return;
-        setState((s) => ({
-          ...s,
-          isLoading: false,
-          screen: "ending",
-          endingTitle: res.endingTitle,
-          endingText: res.endingText,
-          illustration: res.image ?? null,
-          badge: res.badge,
-          storyHistory: appendStoryHistory(
-            historyWithChosenAction(s.storyHistory, s.chosenAction),
-            `Ending: ${res.endingTitle}\n${res.endingText}`,
-          ),
-          practicedSkills: s.practicedSkills,
-        }));
+        }, { signal }));
       } catch {
-        if (sessionVersion !== sessionVersionRef.current) return;
-        setState((s) => ({
-          ...s,
-          isLoading: false,
-          screen: "ending",
+        if (!isCurrentQuest(requests)) return;
+        result = {
           endingTitle: "A Triumphant Return",
-          endingText:
-            "You have completed your journey through the magical lands and returned safely home, wiser and stronger than before.",
-          illustration: null,
+          endingText: "You have completed your journey through the magical lands and returned safely home, wiser and stronger than before.",
           badge: "Star of Logic",
-          storyHistory: appendStoryHistory(
-            historyWithChosenAction(s.storyHistory, s.chosenAction),
-            "Ending: A Triumphant Return\nYou have completed your journey through the magical lands and returned safely home, wiser and stronger than before.",
-          ),
-          practicedSkills: s.practicedSkills,
-        }));
-      }
-    } finally {
-      if (sessionVersion === sessionVersionRef.current) {
-        mathAnswerLockRef.current = false;
+          safetyRating: "kid_safe",
+        };
       }
     }
+    if (!isCurrentQuest(requests)) return;
+    setState(s => ({
+      ...s,
+      isLoading: false,
+      screen: "ending",
+      endingTitle: result.endingTitle,
+      endingText: result.endingText,
+      illustration: result.image ?? null,
+      badge: result.badge,
+      storyHistory: appendStoryHistory(
+        historyWithChosenAction(s.storyHistory, s.chosenAction),
+        `Ending: ${result.endingTitle}\n${result.endingText}`,
+      ),
+    }));
+    actionLockRef.current = false;
+    mathAnswerLockRef.current = false;
   };
 
-  const revealNextTurn = async (newMathSolved: number, problem: MathProblem) => {
-    const sessionVersion = sessionVersionRef.current;
+  const revealNextTurn = async (problem: MathProblem) => {
+    const requests = questRequestsRef.current;
+    if (!requests || !isCurrentQuest(requests)) return;
+    const preparation = pendingPreparationRef.current;
+    pendingPreparationRef.current = null;
     const nextTurn = state.turn + 1;
+    let result: StoryTurnResponse;
     try {
-      const prepared = await pendingPreparationRef.current;
-      pendingPreparationRef.current = null;
-      if (!prepared || prepared.kind !== "turn" || prepared.turn !== nextTurn) {
-        throw new Error("Prepared turn unavailable");
-      }
-
-      const resolved = await resolvePreparedGameStep({ pendingId: prepared.pendingId });
-      if (resolved.kind !== "turn") {
-        throw new Error("Prepared response did not contain a turn");
-      }
-
-      const res = resolved.data;
-      if (sessionVersion !== sessionVersionRef.current) return;
-      setState((s) => ({
-        ...s,
-        isLoading: false,
-        turn: nextTurn,
-        sceneTitle: res.sceneTitle,
-        storyText: res.storyText,
-        illustration: res.image ?? null,
-        choices: res.choices,
-        storySummary: res.storySummary,
-        storyHistory: appendStoryHistory(
-          historyWithChosenAction(s.storyHistory, s.chosenAction),
-          sceneHistoryEntry(nextTurn, res.sceneTitle, res.storyText),
-        ),
-        practicedSkills: s.practicedSkills,
-      }));
+      const prepared = await preparation;
+      if (!isCurrentQuest(requests)) return;
+      if (!prepared || prepared.kind !== "turn" || prepared.turn !== nextTurn) throw new Error("Prepared turn unavailable");
+      const resolved = await requests.run(signal => resolvePreparedGameStep({ pendingId: prepared.pendingId }, { signal }));
+      if (resolved.kind !== "turn" || resolved.turn !== nextTurn) throw new Error("Prepared response did not contain the next turn");
+      result = resolved.data;
     } catch {
+      if (!isCurrentQuest(requests)) return;
       try {
-        const res = await takeTurn({
+        result = await requests.run(signal => takeTurn({
           hero: state.hero,
           difficulty: state.difficulty,
           adventureSeed: state.adventureSeed,
@@ -572,62 +529,33 @@ function GameApp() {
           maxTurns: state.maxTurns,
           episodeId: state.episodeId ?? undefined,
           storySummary: state.storySummary,
-          storyHistory: historyWithChosenAction(
-            state.storyHistory,
-            state.chosenAction,
-          ),
+          storyHistory: historyWithChosenAction(state.storyHistory, state.chosenAction),
           chosenAction: state.chosenAction || "",
           mathResult: `Solved a ${state.recoveryMode ? "recovery" : "standard"} ${problem.difficulty} problem practicing ${problem.skillLabel || problem.skill}.`,
-        });
-        if (sessionVersion !== sessionVersionRef.current) return;
-        setState((s) => ({
-          ...s,
-          isLoading: false,
-          turn: nextTurn,
-          sceneTitle: res.sceneTitle,
-          storyText: res.storyText,
-          illustration: res.image ?? null,
-          choices: res.choices,
-          storySummary: res.storySummary,
-          storyHistory: appendStoryHistory(
-            historyWithChosenAction(s.storyHistory, s.chosenAction),
-            sceneHistoryEntry(nextTurn, res.sceneTitle, res.storyText),
-          ),
-          practicedSkills: s.practicedSkills,
-        }));
+        }, { signal }));
       } catch {
-        if (sessionVersion !== sessionVersionRef.current) return;
-        toast({
-          variant: "destructive",
-          title: "Connection fading...",
-          description: "Using fallback magic to continue.",
-        });
-        setState((s) => ({
-          ...s,
-          isLoading: false,
-          turn: nextTurn,
-          sceneTitle: FALLBACK_SCENE.sceneTitle + ` (Part ${nextTurn})`,
-          storyText: FALLBACK_SCENE.storyText,
-          illustration: null,
-          choices: FALLBACK_SCENE.choices,
-          storySummary: FALLBACK_SCENE.storySummary,
-          storyHistory: appendStoryHistory(
-            historyWithChosenAction(s.storyHistory, s.chosenAction),
-            sceneHistoryEntry(
-              nextTurn,
-              `${FALLBACK_SCENE.sceneTitle} (Part ${nextTurn})`,
-              FALLBACK_SCENE.storyText,
-            ),
-          ),
-          practicedSkills: s.practicedSkills,
-        }));
-      }
-    } finally {
-      if (sessionVersion === sessionVersionRef.current) {
-        actionLockRef.current = false;
-        mathAnswerLockRef.current = false;
+        if (!isCurrentQuest(requests)) return;
+        toast({ variant: "destructive", title: "Connection fading...", description: "Using fallback magic to continue." });
+        result = { ...FALLBACK_SCENE, sceneTitle: `${FALLBACK_SCENE.sceneTitle} (Part ${nextTurn})`, safetyRating: "kid_safe" };
       }
     }
+    if (!isCurrentQuest(requests)) return;
+    setState(s => ({
+      ...s,
+      isLoading: false,
+      turn: nextTurn,
+      sceneTitle: result.sceneTitle,
+      storyText: result.storyText,
+      illustration: result.image ?? null,
+      choices: result.choices,
+      storySummary: result.storySummary,
+      storyHistory: appendStoryHistory(
+        historyWithChosenAction(s.storyHistory, s.chosenAction),
+        sceneHistoryEntry(nextTurn, result.sceneTitle, result.storyText),
+      ),
+    }));
+    actionLockRef.current = false;
+    mathAnswerLockRef.current = false;
   };
 
   const handleMathAnswer = (answer: string) => {
@@ -654,7 +582,7 @@ function GameApp() {
       if (state.turn >= state.maxTurns) {
         void revealEnding(newMathSolved);
       } else {
-        void revealNextTurn(newMathSolved, prob);
+        void revealNextTurn(prob);
       }
     } else {
       mathAnswerLockRef.current = true;
@@ -689,7 +617,8 @@ function GameApp() {
   const handleExitToTitle = () => {
     playTransition();
     backgroundMusicManager.stop();
-    sessionVersionRef.current += 1;
+    questRequestsRef.current?.cancel();
+    questRequestsRef.current = null;
     startLockRef.current = false;
     actionLockRef.current = false;
     mathAnswerLockRef.current = false;
@@ -710,12 +639,17 @@ function GameApp() {
             backgroundMusicManager.unlock();
             playTransition();
             applyColorScheme(DEFAULT_COLOR_SCHEME_ID);
-            setIsQuickStarting(false);
-            quickStartLockRef.current = false;
             setState((s) => ({ ...INITIAL_STATE, screen: "setup" }));
           }}
           onQuickStart={handleQuickStart}
-          isQuickStarting={isQuickStarting}
+          muted={muted || (!backgroundMusicEnabled && !soundEffectsEnabled)}
+          onMuteChange={(value) => {
+            setMuted(value);
+            if (!value && !backgroundMusicEnabled && !soundEffectsEnabled) {
+              setBackgroundMusicEnabled(true);
+              setSoundEffectsEnabledState(true);
+            }
+          }}
         />
       )}
       {state.screen === "setup" && (
@@ -749,18 +683,7 @@ function GameApp() {
         <EndingScreen
           state={state}
           onPlayAgain={handlePlayAgain}
-          onNewHero={() => {
-            playTransition();
-            backgroundMusicManager.stop();
-            sessionVersionRef.current += 1;
-            startLockRef.current = false;
-            actionLockRef.current = false;
-            mathAnswerLockRef.current = false;
-            usedProblemSignaturesRef.current = new Set();
-            usedProblemVarietyGroupsRef.current = new Set();
-            recentProblemDomainsRef.current = [];
-            setState(INITIAL_STATE);
-          }}
+          onNewHero={handleExitToTitle}
           topControls={
             <>
               {settingsDialog}
@@ -778,9 +701,9 @@ function GameApp() {
 
 export default function App() {
   return (
-    <TooltipProvider>
+    <>
       <GameApp />
       <Toaster />
-    </TooltipProvider>
+    </>
   );
 }

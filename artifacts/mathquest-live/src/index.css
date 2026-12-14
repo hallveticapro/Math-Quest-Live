@@ -1,7 +1,19 @@
-@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Oswald:wght@400;500;600&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
+
+@font-face {
+  font-family: Nunito;
+  src: url("/fonts/nunito.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fraunces;
+  src: url("/fonts/fraunces.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
 
 @custom-variant dark (&:is(.dark *));
 
@@ -91,15 +103,12 @@
   --destructive: 8 69% 33%; /* #8c2a1a dark red */
   --destructive-foreground: 44 57% 77%;
 
-  --app-font-sans: "Oswald", sans-serif;
-  --app-font-serif: "Cinzel", serif;
-  --app-font-story: "Crimson Text", serif;
+  --app-font-sans: Nunito, system-ui, sans-serif;
+  --app-font-serif: Fraunces, Georgia, serif;
+  --app-font-story: Nunito, system-ui, sans-serif;
   --radius: 0.25rem;
 }
 
-.dark {
-  /* Use the exact same theme for dark mode, to enforce RS look always */
-}
 
 @layer base {
   * {
@@ -449,12 +458,6 @@
   }
 }
 
-/* Restyling shadcn Select triggers to look more RS */
-[data-radix-popper-content-wrapper] .relative {
-  background-color: var(--mq-surface) !important;
-  border: 1px solid var(--mq-border) !important;
-  color: var(--mq-text) !important;
-}
 
 .mq-app {
   background-color: var(--mq-background);
@@ -474,8 +477,6 @@
   box-shadow:
     0 0 0 7px color-mix(in srgb, var(--mq-primary) 38%, transparent),
     0 0 28px color-mix(in srgb, var(--mq-heading) 48%, transparent);
-  position: relative;
-  z-index: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -523,3 +524,25 @@
     max-width: min(330px, 40dvh, 100%);
   }
 }
+
+button:not(:disabled), input[type="range"] { cursor: pointer; }
+[role="dialog"] {
+  width: min(94vw, 100% - 1rem);
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+  overflow-y: auto;
+  background: var(--mq-surface);
+  border: 2px solid var(--mq-border);
+  border-radius: 1.4rem;
+  color: var(--mq-text);
+  box-shadow: inset 0 1px 0 #ffffff1f, 0 24px 80px #020c2cb3;
+  scrollbar-color: var(--mq-border) transparent;
+}
+[role="dialog"] > :first-child { padding-right: 2.5rem; text-align: left; }
+[role="dialog"] > :first-child p { color: var(--mq-text-muted); line-height: 1.5; font-size: .98rem; }
+[role="dialog"] > button:last-child {
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; right: .7rem; top: .7rem;
+  color: var(--mq-text); opacity: 1; background: var(--mq-background); border-radius: 50%; border: 1px solid var(--mq-border);
+}
+[role="dialog"] > button:last-child svg { width: 1.2rem; height: 1.2rem; }
+[role="dialog"] > button:last-child:focus-visible { outline: 3px solid var(--mq-heading); outline-offset: 2px; }
