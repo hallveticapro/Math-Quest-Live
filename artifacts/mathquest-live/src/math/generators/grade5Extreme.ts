@@ -9,6 +9,7 @@ import {
   numberDistractors,
   parseFraction,
   randInt,
+  randIntExcept,
   shuffle,
   unitAnswer,
   type ProblemCore,
@@ -147,8 +148,7 @@ function g5ExtremeMoneyDecimal(): ProblemCore {
 
 function g5ExtremeCoordinate(): ProblemCore {
   const week = randInt(2, 9);
-  let inches = randInt(6, 24);
-  while (inches === week) inches = randInt(6, 24);
+  const inches = randIntExcept(6, 24, [week]);
   return {
     prompt: `A garden team plots plant growth at (${week}, ${inches}), where x is weeks and y is height in inches. What does ${inches} represent?`,
     correctAnswer: `${inches} inches tall`,

@@ -5,6 +5,7 @@ import {
   formatExpandedForm,
   numberDistractors,
   randInt,
+  randIntExcept,
   shuffle,
   unitAnswer,
   type ProblemCore,
@@ -47,14 +48,9 @@ function g3PlaceValueDigit(): ProblemCore {
 
 function g3ExpandedForm(): ProblemCore {
   const thousands = randInt(1, 9);
-  let hundreds = randInt(1, 9);
-  while (hundreds === thousands) hundreds = randInt(1, 9);
-  let tens = randInt(1, 9);
-  while (tens === thousands || tens === hundreds) tens = randInt(1, 9);
-  let ones = randInt(1, 9);
-  while (ones === thousands || ones === hundreds || ones === tens) {
-    ones = randInt(1, 9);
-  }
+  const hundreds = randIntExcept(1, 9, [thousands]);
+  const tens = randIntExcept(1, 9, [thousands, hundreds]);
+  const ones = randIntExcept(1, 9, [thousands, hundreds, tens]);
   const number = thousands * 1000 + hundreds * 100 + tens * 10 + ones;
   const correct = formatExpandedForm([
     thousands * 1000,
@@ -80,8 +76,7 @@ function g3ExpandedForm(): ProblemCore {
 
 function g3WholeNumberCompare(): ProblemCore {
   const a = randInt(1000, 9999);
-  let b = randInt(1000, 9999);
-  while (b === a) b = randInt(1000, 9999);
+  const b = randIntExcept(1000, 9999, [a]);
   const greater = Math.max(a, b);
   const lesser = Math.min(a, b);
   const askGreater = Math.random() < 0.6;
@@ -138,8 +133,7 @@ function g3Multiples(): ProblemCore {
       wrongs.add(candidate);
     }
   }
-  while (wrongs.size < 5) {
-    const candidate = randInt(1, 144);
+  for (let candidate = 1; wrongs.size < 5; candidate += 1) {
     if (candidate % factor !== 0) wrongs.add(candidate);
   }
 
@@ -330,9 +324,7 @@ function g3EquivalentFractions(): ProblemCore {
     wrongAnswers: [
       `${numerator + factor}/${denominator + factor}`,
       `${numerator}/${denominator * factor}`,
-      `${numerator * factor}/${denominator}`,
-      `${denominator}/${numerator}`,
-      `${numerator + 1}/${denominator}`,
+      `${numerator}/${denominator + 1}`,
     ],
     hint: "Equivalent fractions name the same amount, even when the numbers look different.",
     secondHint: "Multiply the numerator and denominator by the same number to make an equivalent fraction.",
@@ -530,8 +522,7 @@ function g3DataInterpretation(): ProblemCore {
   const categoryB = shuffledItems[1];
   const categoryC = shuffledItems[2];
   const valueA = randInt(6, 18);
-  let valueB = randInt(4, 16);
-  while (valueB === valueA) valueB = randInt(4, 16);
+  const valueB = randIntExcept(4, 16, [valueA]);
   const valueC = randInt(3, 14);
   const compare = Math.random() < 0.55;
   const richDisplay = [

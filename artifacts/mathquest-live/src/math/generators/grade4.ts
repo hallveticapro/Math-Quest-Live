@@ -10,6 +10,7 @@ import {
   money,
   mixedNumber,
   randInt,
+  randIntExcept,
   shuffle,
   unitAnswer,
   type CustomaryReferenceCategory,
@@ -121,8 +122,7 @@ function g4ExpandedForm(): ProblemCore {
 
 function g4WholeNumberCompare(): ProblemCore {
   const a = randInt(10_000, 999_999);
-  let b = randInt(10_000, 999_999);
-  while (b === a) b = randInt(10_000, 999_999);
+  const b = randIntExcept(10_000, 999_999, [a]);
   const values = [a, b].sort((x, y) => x - y);
   const askGreater = Math.random() < 0.5;
   const answer = askGreater ? values[1] : values[0];
@@ -464,15 +464,8 @@ function g4SamePerimeterArea(): ProblemCore {
   const lengthA = randInt(6, 16);
   const widthA = randInt(4, 12);
   const perimeter = 2 * (lengthA + widthA);
-  let lengthB = randInt(5, 18);
-  let widthB = perimeter / 2 - lengthB;
-  let attempts = 0;
-  while ((!Number.isInteger(widthB) || widthB <= 0 || lengthB * widthB === lengthA * widthA) && attempts < 25) {
-    lengthB = randInt(5, 18);
-    widthB = perimeter / 2 - lengthB;
-    attempts += 1;
-  }
-  if (!Number.isInteger(widthB) || widthB <= 0) return g4AreaPerimeterRectangles();
+  const lengthB = randIntExcept(5, Math.min(18, lengthA + widthA - 1), [lengthA, widthA]);
+  const widthB = lengthA + widthA - lengthB;
   const areaA = lengthA * widthA;
   const areaB = lengthB * widthB;
   const answer = areaA > areaB ? "Rectangle A" : "Rectangle B";
@@ -502,8 +495,7 @@ function g4EquivalentFractions(): ProblemCore {
     wrongAnswers: [
       `${numerator + factor}/${denominator + factor}`,
       `${numerator}/${denominator * factor}`,
-      `${numerator * factor}/${denominator}`,
-      `${denominator}/${numerator}`,
+      `${numerator}/${denominator + 1}`,
     ],
     hint: "Equivalent fractions name the same amount. Multiply the numerator and denominator by the same number.",
     secondHint: "Check whether the top and bottom changed by the same factor.",
@@ -534,14 +526,11 @@ function g4EquivalentFractionsGreaterThanOne(): ProblemCore {
 function g4FractionCompare(): ProblemCore {
   const denominators = [3, 4, 5, 6, 8, 10, 12];
   const d1 = denominators[randInt(0, denominators.length - 1)];
-  let d2 = denominators[randInt(0, denominators.length - 1)];
-  while (d2 === d1) d2 = denominators[randInt(0, denominators.length - 1)];
-  let n1 = randInt(1, d1 + 3);
-  let n2 = randInt(1, d2 + 3);
-  while (n1 / d1 === n2 / d2) {
-    n1 = randInt(1, d1 + 3);
-    n2 = randInt(1, d2 + 3);
-  }
+  const d2 = denominators[
+    randIntExcept(0, denominators.length - 1, [denominators.indexOf(d1)])
+  ];
+  const n1 = randInt(1, d1 + 3);
+  const n2 = randIntExcept(1, d2 + 3, [n1 * d2 / d1]);
   const first = `${n1}/${d1}`;
   const second = `${n2}/${d2}`;
   const answer = n1 / d1 > n2 / d2 ? first : second;
@@ -714,20 +703,12 @@ function g4MixedNumberSubtraction(): ProblemCore {
   const regroup = Math.random() < 0.7;
   const minuendWhole = randInt(3, 9);
   const subtrahendWhole = randInt(1, minuendWhole - 1);
-  let minuendNumerator = randInt(1, denominator - 1);
-  let subtrahendNumerator = randInt(1, denominator - 1);
-
-  if (regroup) {
-    while (subtrahendNumerator <= minuendNumerator) {
-      subtrahendNumerator = randInt(1, denominator - 1);
-      minuendNumerator = randInt(1, denominator - 1);
-    }
-  } else {
-    while (minuendNumerator <= subtrahendNumerator) {
-      subtrahendNumerator = randInt(1, denominator - 1);
-      minuendNumerator = randInt(1, denominator - 1);
-    }
-  }
+  const firstNumerator = randInt(1, denominator - 1);
+  const secondNumerator = randIntExcept(1, denominator - 1, [firstNumerator]);
+  const smallerNumerator = Math.min(firstNumerator, secondNumerator);
+  const largerNumerator = Math.max(firstNumerator, secondNumerator);
+  const minuendNumerator = regroup ? smallerNumerator : largerNumerator;
+  const subtrahendNumerator = regroup ? largerNumerator : smallerNumerator;
 
   const answerWhole = regroup
     ? minuendWhole - subtrahendWhole - 1
@@ -945,8 +926,7 @@ function g4DataInterpretation(): ProblemCore {
   }
 
   const targetA = randInt(0, 3);
-  let targetB = randInt(0, 3);
-  while (targetB === targetA) targetB = randInt(0, 3);
+  const targetB = randIntExcept(0, 3, [targetA]);
   const answer = values[targetA] + values[targetB];
   return {
     prompt: `Use the quest data table below. How many ${labels[targetA]} and ${labels[targetB]} are there altogether?`,
@@ -965,10 +945,9 @@ function g4DataInterpretation(): ProblemCore {
 
 function g4DataModeMedianRange(): ProblemCore {
   const modeValue = randInt(13, 18);
-  const otherValues = new Set<number>();
-  while (otherValues.size < 3) {
-    const candidate = randInt(6, 32);
-    if (candidate !== modeValue) otherValues.add(candidate);
+  const otherValues: number[] = [];
+  for (let i = 0; i < 3; i += 1) {
+    otherValues.push(randIntExcept(6, 32, [modeValue, ...otherValues]));
   }
   const values = shuffle([modeValue, modeValue, ...otherValues]);
   const sorted = [...values].sort((a, b) => a - b);
@@ -1011,9 +990,9 @@ function g4DataModeMedianRange(): ProblemCore {
 }
 
 function g4DecimalCompare(): ProblemCore {
-  const a = randInt(1, 99) / 100;
-  let b = randInt(1, 99) / 100;
-  while (a === b) b = randInt(1, 99) / 100;
+  const hundredths = randInt(1, 99);
+  const a = hundredths / 100;
+  const b = randIntExcept(1, 99, [hundredths]) / 100;
   const greater = Math.max(a, b);
   const lesser = Math.min(a, b);
   return {

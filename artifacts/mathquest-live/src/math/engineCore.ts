@@ -57,6 +57,26 @@ export const DEFAULT_UNIQUE_RETRY_COUNT = 50;
 export const randInt = (min: number, max: number) =>
   Math.floor(Math.random() * (max - min + 1)) + min;
 
+export function randIntExcept(
+  min: number,
+  max: number,
+  excluded: readonly number[],
+) {
+  const omitted = [...new Set(excluded)]
+    .filter(value => Number.isInteger(value) && value >= min && value <= max)
+    .sort((a, b) => a - b);
+  const available = max - min + 1 - omitted.length;
+  if (available <= 0) {
+    throw new RangeError("No integers remain in the requested range.");
+  }
+  let value = min + randInt(0, available - 1);
+  for (const candidate of omitted) {
+    if (value < candidate) break;
+    value += 1;
+  }
+  return value;
+}
+
 export function shuffle<T>(array: T[]) {
   const arr = [...array];
   for (let i = arr.length - 1; i > 0; i--) {
@@ -207,12 +227,16 @@ export function createProblemSignature({
 }
 
 export function numberDistractors(answer: number, spread: number, count = 5) {
-  const values = new Set<string>();
-  while (values.size < count) {
-    const candidate = answer + randInt(-spread, spread);
-    if (candidate >= 0 && candidate !== answer) values.add(String(candidate));
+  const values: number[] = [];
+  for (let i = 0; i < count; i += 1) {
+    values.push(
+      randIntExcept(Math.max(0, answer - spread), answer + spread, [
+        answer,
+        ...values,
+      ]),
+    );
   }
-  return [...values];
+  return values.map(String);
 }
 
 export function degreeAnswer(value: number) {
@@ -255,14 +279,18 @@ export function decimalDistractors(
   stepUnits: number[],
   count = 5,
 ) {
-  const values = new Set<string>();
-  while (values.size < count) {
-    const step = stepUnits[randInt(0, stepUnits.length - 1)];
-    const sign = Math.random() < 0.5 ? -1 : 1;
-    const candidate = answer + sign * step;
-    if (candidate >= 0 && Math.abs(candidate - answer) > Number.EPSILON) {
-      values.add(candidate.toFixed(places));
+  const correct = answer.toFixed(places);
+  const candidates = new Set<string>();
+  for (const step of stepUnits) {
+    for (const sign of [-1, 1]) {
+      const candidate = answer + sign * step;
+      const formatted = candidate.toFixed(places);
+      if (candidate >= 0 && formatted !== correct) candidates.add(formatted);
     }
+  }
+  const values = new Set(shuffle([...candidates]).slice(0, count));
+  for (let offset = 1; values.size < count; offset += 1) {
+    values.add((answer + offset / 10 ** places).toFixed(places));
   }
   return [...values];
 }

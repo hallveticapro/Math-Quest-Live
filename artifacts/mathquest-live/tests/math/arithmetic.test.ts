@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { uniqueChoices } from "../../src/math/engineCore";
 import { GRADE3_GENERATORS } from "../../src/math/generators/grade3";
+import { GRADE4_GENERATORS } from "../../src/math/generators/grade4";
 import { GRADE5_GENERATORS } from "../../src/math/generators/grade5";
 import { GRADE5_EXTREME_GENERATORS } from "../../src/math/generators/grade5Extreme";
 import { DIFFICULTY_OPTIONS } from "../../src/math/floridaBestMath";
@@ -331,4 +332,49 @@ test("every registered skill keeps distinct numeric, fraction, and expanded-sum 
       }
     }
   });
+});
+
+
+test("each proper-fraction question has four unambiguous fraction choices", () => {
+  function check(n: number, d: number, choices: string[]) {
+    assert.equal(choices.length, 4);
+    let equivalent = 0;
+    const values = new Set<number>();
+    for (const choice of choices) {
+      assert.match(choice, /^\d+\/\d+$/);
+      const [top, bottom] = choice.split("/").map(Number);
+      assert.ok(bottom > 1, `${n}/${d} offered ${choice}`);
+      if (top * d === bottom * n) equivalent += 1;
+      values.add(top / bottom);
+    }
+    assert.equal(values.size, 4);
+    assert.equal(equivalent, 1);
+  }
+
+  const denominators = [2, 3, 4, 6, 8];
+  for (const d of denominators) {
+    for (let n = 1; n < d; n += 1) {
+      for (let factor = 2; factor <= 4; factor += 1) {
+        const problem = withRandom([
+          chooseInteger(denominators.indexOf(d), 0, 4),
+          chooseInteger(n, 1, d - 1),
+          chooseInteger(factor, 2, 4),
+        ], GRADE3_GENERATORS.g3EquivalentFractions);
+        check(n, d, uniqueChoices(problem.correctAnswer, problem.wrongAnswers));
+      }
+    }
+  }
+
+  for (let n = 1; n <= 5; n += 1) {
+    for (let d = n + 2; d <= 10; d += 1) {
+      for (let factor = 2; factor <= 5; factor += 1) {
+        const problem = withRandom([
+          chooseInteger(n, 1, 5),
+          chooseInteger(d, n + 2, 10),
+          chooseInteger(factor, 2, 5),
+        ], GRADE4_GENERATORS.g4EquivalentFractions);
+        check(n, d, uniqueChoices(problem.correctAnswer, problem.wrongAnswers));
+      }
+    }
+  }
 });

@@ -6,6 +6,7 @@ import {
   fraction,
   fractionDisplay,
   randInt,
+  randIntExcept,
   shuffle,
   unitAnswer,
   type CustomaryReferenceCategory,
@@ -16,12 +17,8 @@ import {
 function g5DecimalPlaceValue(): ProblemCore {
   const whole = randInt(12, 98);
   const tenths = randInt(1, 9);
-  let hundredths = randInt(1, 9);
-  while (hundredths === tenths) hundredths = randInt(1, 9);
-  let thousandths = randInt(1, 9);
-  while (thousandths === tenths || thousandths === hundredths) {
-    thousandths = randInt(1, 9);
-  }
+  const hundredths = randIntExcept(1, 9, [tenths]);
+  const thousandths = randIntExcept(1, 9, [tenths, hundredths]);
   const number = `${whole}.${tenths}${hundredths}${thousandths}`;
   return {
     prompt: `Which expression decomposes ${number} by place value?`,
@@ -162,9 +159,9 @@ function g5DecimalSubtraction(): ProblemCore {
 }
 
 function g5DecimalCompare(): ProblemCore {
-  const a = randInt(1000, 9999) / 1000;
-  let b = randInt(1000, 9999) / 1000;
-  while (a === b) b = randInt(1000, 9999) / 1000;
+  const thousandths = randInt(1000, 9999);
+  const a = thousandths / 1000;
+  const b = randIntExcept(1000, 9999, [thousandths]) / 1000;
   const greater = Math.max(a, b);
   const lesser = Math.min(a, b);
 
@@ -238,8 +235,8 @@ function g5FractionAddUnlike(): ProblemCore {
 
 function g5FractionSubtractUnlike(): ProblemCore {
   let d1 = [4, 5, 6, 8, 10, 12][randInt(0, 5)];
-  let d2 = [3, 4, 5, 6, 8, 10][randInt(0, 5)];
-  while (d2 === d1) d2 = [3, 4, 5, 6, 8, 10][randInt(0, 5)];
+  const denominators = [3, 4, 5, 6, 8, 10].filter(value => value !== d1);
+  let d2 = denominators[randInt(0, denominators.length - 1)];
   let n1 = randInt(1, d1 - 1);
   let n2 = randInt(1, d2 - 1);
 
@@ -393,8 +390,7 @@ function g5VolumeUnitCubes(): ProblemCore {
 
 function g5CoordinatePoint(): ProblemCore {
   const x = randInt(1, 9);
-  let y = randInt(1, 9);
-  while (y === x) y = randInt(1, 9);
+  const y = randIntExcept(1, 9, [x]);
   return {
     prompt: `On a quest map, a crystal is ${x} spaces east and ${y} spaces north from camp. Which ordered pair shows the crystal's location?`,
     correctAnswer: `(${x}, ${y})`,
